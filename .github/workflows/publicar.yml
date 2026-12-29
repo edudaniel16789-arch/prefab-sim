@@ -1,0 +1,62 @@
+name: Probar y publicar
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+
+  publicar:
+    needs: probar
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Armar el sitio
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          # Carpeta con nombre único por versión: al recargar, nadie mezcla archivos viejos y nuevos.
+          v="v-${GITHUB_SHA::10}"
+          mkdir -p "_site/$v"
+          cp -r css js levels "_site/$v/"
+          sed "s#\"\./#\"./$v/#g" index.html > _site/index.html
+          node -e '
+            const { SUPABASE_URL: u, SUPABASE_ANON_KEY: k } = process.env;
+            if (!u || !k) throw new Error("Faltan las variables SUPABASE_URL o SUPABASE_ANON_KEY");
+            if (k.startsWith("sb_secret_") || (k.split(".")[1] && JSON.parse(Buffer.from(k.split(".")[1], "base64url")).role !== "anon"))
+              throw new Error("SUPABASE_ANON_KEY no es una clave pública");
+            require("fs").writeFileSync(process.argv[1],
+              `export const SUPABASE_URL = ${JSON.stringify(u)};\nexport const SUPABASE_ANON_KEY = ${JSON.stringify(k)};\n`);
+          ' "_site/$v/js/config.js"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: despliegue
+        uses: actions/deploy-pages@v5

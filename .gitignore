@@ -1,0 +1,11 @@
+node_modules/
+_site/
+
+# Secretos y datos de alumnos: nunca se suben (el repositorio es público)
+.env
+.env.*
+*.csv
+respaldos/
+*.dump
+supabase/.temp/
+supabase/.branches/

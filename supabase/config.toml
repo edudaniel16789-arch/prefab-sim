@@ -1,0 +1,25 @@
+project_id = "prefab-sim"
+
+[api]
+enabled = true
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[auth]
+enabled = true
+site_url = "https://edudaniel16789-arch.github.io/prefab-sim/"
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+enable_signup = true
+enable_anonymous_sign_ins = false
+minimum_password_length = 8
+
+[auth.email]
+enabled = true
+# Las cuentas usan usuario@prefabsim.invalid: no existe buzón que confirmar.
+enable_confirmations = false
+
+[functions.restablecer-contrasena]
+# La función valida ella misma la sesión y el rol docente.
+verify_jwt = false

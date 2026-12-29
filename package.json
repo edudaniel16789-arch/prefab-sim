@@ -1,0 +1,1 @@
+{"name":"prefab-sim","version":"1.0.0","private":true,"type":"module","description":"PREFAB-SIM: Desafio de Obra (LIC303)","scripts":{"test":"node --test tests/","dev":"node scripts/servidor-local.mjs"},"devDependencies":{"@electric-sql/pglite":"^0.6.4","@supabase/supabase-js":"^2.121.0","supabase":"^3.8.0"}}
