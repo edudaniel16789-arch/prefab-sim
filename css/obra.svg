@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+<defs>
+<linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f9df0"/><stop offset=".55" stop-color="#8fd0fb"/><stop offset="1" stop-color="#dff3ff"/></linearGradient>
+<radialGradient id="sol" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c9" stop-opacity=".95"/><stop offset="1" stop-color="#fff6c9" stop-opacity="0"/></radialGradient>
+<linearGradient id="suelo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b88d"/><stop offset="1" stop-color="#9c7750"/></linearGradient>
+<linearGradient id="frente" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d3d8df"/><stop offset="1" stop-color="#98a1ad"/></linearGradient>
+<linearGradient id="hueco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4d5a6b"/><stop offset="1" stop-color="#7a8797"/></linearGradient>
+<linearGradient id="hoja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb257"/><stop offset="1" stop-color="#2b7040"/></linearGradient>
+<linearGradient id="grua" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffcf3d"/><stop offset="1" stop-color="#e59a12"/></linearGradient>
+<linearGradient id="nube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9eefc"/></linearGradient>
+<g id="n"><path d="M20 70a34 34 0 0 1 32-46 50 50 0 0 1 92-8 40 40 0 0 1 58 36 28 28 0 0 1-4 54H40a26 26 0 0 1-20-36z" fill="url(#nube)"/></g>
+<g id="cono"><path d="M-22 0h44l4 9h-52z" fill="#b8480c"/><path d="M-15 0-4-46h8L15 0z" fill="#ff7a1c"/><path d="M-11.500-15l3.300-13h16.400l3.300 13z" fill="#fff"/></g>
+<g id="arbusto"><path d="M-90 60a46 46 0 0 1 22-80 60 60 0 0 1 112-14 48 48 0 0 1 50 94z" fill="url(#hoja)"/><path d="M-50 6a34 34 0 0 1 44-28" fill="none" stroke="#a5dd8e" stroke-width="8" stroke-linecap="round" opacity=".6"/></g>
+<g id="modulo"><rect width="120" height="100" fill="url(#hueco)"/><path d="M0 100V60l40-60H0z" fill="#fff" opacity=".07"/><rect y="66" width="120" height="7" fill="#f2b61c" opacity=".85"/></g>
+</defs>
+<rect width="1600" height="900" fill="url(#cielo)"/>
+<circle cx="1180" cy="190" r="300" fill="url(#sol)"/>
+<use xlink:href="#n" x="120" y="90"/><use xlink:href="#n" transform="translate(620 50) scale(.75)"/><use xlink:href="#n" transform="translate(1330 120) scale(1.15)"/><use xlink:href="#n" transform="translate(930 210) scale(.55)" opacity=".85"/>
+<g fill="#7fb3da" opacity=".6"><path d="M0 560h90V470h110v60h80v-90h100v150h120v-70h90v90h140v-120h110v130h150V450h110v120h130v-70h120v90h150v-60h100v200H0z"/></g>
+<g stroke="#8a5a06" stroke-width="3" fill="url(#grua)">
+<path d="M752 210h44v510h-44z"/><path d="M500 178h620v26H500z"/><path d="M752 178l22-84 22 84z"/>
+<path d="M774 96 520 178M774 96l320 82" fill="none"/>
+<path d="M752 260l44 50-44 50 44 50-44 50 44 50-44 50 44 50-44 50M520 204l24-26 24 26 24-26 24 26 24-26 24 26 24-26 24 26 24-26M820 204l24-26 24 26 24-26 24 26 24-26 24 26 24-26 24 26 24-26 24 26 24-26" fill="none"/>
+<path d="M500 204h70v52h-70z" fill="#77828f" stroke="#47525f"/><path d="M1010 204v150" fill="none" stroke="#47525f"/><path d="M960 354h100v26H960z" fill="url(#frente)" stroke="#5d6875"/></g>
+<g transform="translate(70 330)"><path d="M0 0h560v390H0z" fill="url(#frente)"/><path d="M560 0l70 40v350h-70z" fill="#7d8794"/>
+<use xlink:href="#modulo" x="20" y="22"/><use xlink:href="#modulo" x="156" y="22"/><use xlink:href="#modulo" x="292" y="22"/><use xlink:href="#modulo" x="428" y="22" width="110"/>
+<use xlink:href="#modulo" x="20" y="146"/><use xlink:href="#modulo" x="156" y="146"/><use xlink:href="#modulo" x="292" y="146"/><use xlink:href="#modulo" x="428" y="146"/>
+<use xlink:href="#modulo" x="20" y="270"/><use xlink:href="#modulo" x="156" y="270"/><use xlink:href="#modulo" x="292" y="270"/><use xlink:href="#modulo" x="428" y="270"/>
+<path d="M30 0v-44M110 0v-44M190 0v-44M270 0v-44M350 0v-44M430 0v-44M520 0v-44" stroke="#8b4a1f" stroke-width="6"/></g>
+<g transform="translate(1080 430)"><path d="M0 0h440v290H0z" fill="url(#frente)"/><path d="M0 0l-50 30v260H0z" fill="#808a97"/>
+<use xlink:href="#modulo" x="18" y="24"/><use xlink:href="#modulo" x="158" y="24"/><use xlink:href="#modulo" x="298" y="24"/><use xlink:href="#modulo" x="18" y="160"/><use xlink:href="#modulo" x="158" y="160"/><use xlink:href="#modulo" x="298" y="160"/></g>
+<path d="M0 700q400-26 800-6t800-8v214H0z" fill="url(#suelo)"/><path d="M0 760q500-34 1600-8v26Q600 744 0 786z" fill="#fff" opacity=".12"/>
+<g stroke="#c37b08" stroke-width="3"><path d="M600 672h400v20H600zM600 712h400v14H600z" fill="#ffc51a"/><path d="M620 660v84M740 660v84M860 660v84M980 660v84" stroke-width="9"/></g>
+<path d="M640 672l-16 20h30l16-20zM720 672l-16 20h30l16-20zM800 672l-16 20h30l16-20zM880 672l-16 20h30l16-20zM960 672l-16 20h30l16-20z" fill="#26344d"/>
+<use xlink:href="#cono" transform="translate(560 770) scale(1.300)"/><use xlink:href="#cono" transform="translate(1050 760) scale(1.100)"/><use xlink:href="#cono" transform="translate(1130 800) scale(1.400)"/>
+<use xlink:href="#arbusto" transform="translate(40 760) scale(1.200)"/><use xlink:href="#arbusto" transform="translate(1560 750) scale(1.300)"/><use xlink:href="#arbusto" transform="translate(1410 800) scale(.7)"/><use xlink:href="#arbusto" transform="translate(230 810) scale(.7)"/>
+</svg>

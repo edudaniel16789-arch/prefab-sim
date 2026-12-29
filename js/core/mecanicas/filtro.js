@@ -26,7 +26,7 @@ export const filtro = (datos) => (ctx) => {
     return td;
   };
 
-  const revisar = boton('Revisar tabla', () => {
+  const revisar = boton('Confirmar', () => {
     const fallas = celdas.filter((c) => marcas[c.clave] !== c.d.cumple);
     for (const c of celdas) {
       const bien = marcas[c.clave] === c.d.cumple;
@@ -42,7 +42,7 @@ export const filtro = (datos) => (ctx) => {
       h('ul', {}, celdas.filter((c) => !c.d.cumple || fallas.includes(c)).map((c) =>
         h('li', {}, h('strong', {}, `${c.sol.nombre} · ${c.req.texto}: `), c.d.porque))));
     elegirFinal();
-  }, 'grande', { disabled: true });
+  }, 'confirmar grande', { disabled: true });
 
   function elegirFinal() {
     const opciones = h('div', { class: 'opciones' }, datos.soluciones.map((sol) =>
@@ -63,6 +63,6 @@ export const filtro = (datos) => (ctx) => {
     h('table', { class: 'filtro' },
       h('thead', {}, h('tr', {}, h('th', {}, 'Solución'), datos.requisitos.map((r) => h('th', { scope: 'col' }, r.texto)))),
       h('tbody', {}, datos.soluciones.map((sol) =>
-        h('tr', {}, h('th', { scope: 'row' }, sol.nombre), datos.requisitos.map((r) => celda(sol, r)))))),
-    h('div', { class: 'acciones' }, revisar));
+        h('tr', {}, h('th', { scope: 'row' }, sol.nombre), datos.requisitos.map((r) => celda(sol, r)))))));
+  ctx.accion(revisar);
 };

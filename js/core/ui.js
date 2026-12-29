@@ -14,6 +14,20 @@ function crear(nodo, atributos, hijos) {
 export const h = (etiqueta, atributos, ...hijos) => crear(document.createElement(etiqueta), atributos, hijos);
 export const s = (etiqueta, atributos, ...hijos) => crear(document.createElementNS(SVG, etiqueta), atributos, hijos);
 
+/** SVG a partir de marcado CONSTANTE del proyecto. Nunca pasar aquí texto de usuarios. */
+export function dibujo(viewBox, marcado, { clase = '', etiqueta = null } = {}) {
+  const doc = new DOMParser().parseFromString(`<svg xmlns="${SVG}" viewBox="${viewBox}">${marcado}</svg>`, 'image/svg+xml');
+  const nodo = document.importNode(doc.documentElement, true);
+  nodo.setAttribute('class', clase);
+  if (etiqueta) { nodo.setAttribute('role', 'img'); nodo.setAttribute('aria-label', etiqueta); } else nodo.setAttribute('aria-hidden', 'true');
+  return nodo;
+}
+
+/** Etiqueta visible para los valores didácticos, que no son normas ni datos de mercado. */
+export const supuesto = () => h('span', { class: 'supuesto' }, 'Dato supuesto');
+/** Un dato del enunciado: texto simple, o { t, supuesto: true }. */
+export const dato = (d) => (typeof d === 'string' ? d : [d.t, ' ', d.supuesto && supuesto()]);
+
 export const boton = (texto, onclick, clase = '', extra = {}) =>
   h('button', { type: 'button', class: `boton ${clase}`, onclick, ...extra }, texto);
 

@@ -1,0 +1,37 @@
+/* Tema visual de PREFAB-SIM: fuentes, colores, degradados y relieves. Cambia aquí la apariencia de todo el juego. */
+@font-face { font-family: "Fredoka"; src: url("./fuentes/fredoka-latin.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("./fuentes/nunito-latin.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
+
+:root {
+  color-scheme: light;
+  --titulos: "Fredoka", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --lectura: "Nunito", "Segoe UI", system-ui, Roboto, Arial, sans-serif;
+
+  /* Tinta y superficies */
+  --tinta: #16294d; --texto: #1c2a44; --suave: #4b5a74; --papel: #fffdf8; --linea: #c9d1de;
+  /* Marca */
+  --marino: #16294d; --amarillo: #ffc51a; --verde: #2e9e3f; --cielo: #8fd0fb;
+  --accion: #c25a00; --accion-osc: #934200;
+  /* Mundos */
+  --mundo1: #2374c9; --mundo2: #e0701a; --mundo3: #2e9e3f;
+  /* Significado */
+  --bien: #17693a; --bien-f: #dff4e4; --medio: #7a5200; --medio-f: #fff1c9; --mal: #a3241b; --mal-f: #fde3df;
+  --info: #1f4f9e; --info-f: #e1eefc;
+
+  /* Degradados: nada en el juego usa un color plano grande */
+  --d-papel: linear-gradient(180deg, #ffffff 0%, #fff8ea 100%);
+  --d-tarjeta: linear-gradient(180deg, #ffffff 0%, #eaf1fa 100%);
+  --d-marino: linear-gradient(180deg, #2f4f8a 0%, #1a3260 45%, #122342 100%);
+  --d-amarillo: linear-gradient(180deg, #ffe27a 0%, #ffc51a 45%, #f7a908 100%);
+  --d-verde: linear-gradient(180deg, #38a349 0%, #23803a 45%, #1a682b 100%);
+  --d-gris: linear-gradient(180deg, #e8ecf2 0%, #c6cedb 100%);
+  --d-mundo1: linear-gradient(135deg, #4aa8f2 0%, #2374c9 45%, #154b97 100%);
+  --d-mundo2: linear-gradient(135deg, #ffb04f 0%, #e0701a 50%, #ae4703 100%);
+  --d-mundo3: linear-gradient(135deg, #6bcb6f 0%, #2e9e3f 50%, #17662a 100%);
+
+  /* Formas y relieve */
+  --r-chico: 12px; --r-medio: 16px; --r-grande: 22px;
+  --borde: 3px solid var(--marino);
+  --s-tarjeta: 0 2px 0 #fff inset, 0 6px 0 rgba(22, 41, 77, .16), 0 12px 24px rgba(22, 41, 77, .22);
+  --s-boton: 0 2px 0 rgba(255, 255, 255, .55) inset, 0 -3px 0 rgba(0, 0, 0, .12) inset, 0 4px 0 var(--marino);
+}

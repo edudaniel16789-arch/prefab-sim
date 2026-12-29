@@ -1,19 +1,26 @@
 // Contrato, partida y resultados de cualquier nivel.
-import { h, boton, insignia, num, pesos, reloj } from '../core/ui.js';
+import { h, boton, claseRango, num, pesos, reloj } from '../core/ui.js';
+import { icono, escudo, copa } from '../core/iconos.js';
 import { FASES, rango } from '../core/puntuacion.js';
 import { jugar } from '../core/motor.js';
-import { NIVELES, UMBRAL_DESBLOQUEO, estadoNivel } from '../../levels/config.js';
+import { NIVELES, UMBRAL_DESBLOQUEO, estrellas } from '../../levels/config.js';
+
+const COLORES = ['#ffc51a', '#e2503f', '#2e9e3f', '#2374c9', '#f0801f', '#ffffff'];
+const confeti = () => h('div', { class: 'confeti', 'aria-hidden': 'true' }, Array.from({ length: 36 }, (_, i) => h('i', {
+  style: `left:${(i * 37) % 100}%;background:${COLORES[i % 6]};animation-duration:${2.4 + (i % 7) * 0.3}s;animation-delay:${(i % 9) * 0.14}s`,
+})));
 
 export function nivel(contenedor, app, parametro) {
   const ficha = NIVELES.find((n) => n.id === Number(parametro));
   const progreso = app.progreso;
-  if (!ficha?.cargar || estadoNivel(ficha, progreso.niveles()) === 'bloqueado') {
+  if (!ficha || !['disponible', 'completado'].includes(app.estado(ficha))) {
     contenedor.append(h('div', { class: 'hoja angosta' }, h('h1', {}, 'Este contrato aún no está disponible'),
       h('a', { class: 'boton', href: '#/mapa' }, 'Volver al mapa')));
     return null;
   }
   let vivo = true;
   let desmontarJuego = null;
+  let anterior = null; // mejor puntaje antes de la partida en curso
   contenedor.append(h('p', { class: 'cargando' }, 'Cargando contrato…'));
 
   ficha.cargar().then(({ default: datos }) => {
@@ -35,15 +42,16 @@ export function nivel(contenedor, app, parametro) {
       h('h2', {}, 'Requisitos del cliente'), h('ul', {}, c.requisitos.map((r) => h('li', {}, r))),
       h('p', {}, c.glosario), h('p', { class: 'nota' }, c.aviso),
       h('div', { class: 'acciones' },
-        boton(enCurso ? 'Continuar contrato' : 'Aceptar contrato', () => empezar(datos), 'grande'),
+        boton(enCurso ? 'Continuar contrato' : 'Aceptar contrato', () => empezar(datos), 'confirmar grande'),
         enCurso && boton('Empezar de nuevo', () => { progreso.partida.borrar(datos.id); empezar(datos); }, 'secundario'),
         h('a', { class: 'boton secundario', href: '#/mapa' }, 'Volver al mapa'))));
   }
 
   function empezar(datos) {
     desmontarJuego = jugar(datos, {
-      contenedor, partida: progreso.partida,
+      titulo: ficha.titulo, contenedor, partida: progreso.partida,
       alGuardar: (intento) => {
+        anterior = progreso.niveles()[datos.id]?.best_score ?? null;
         const envio = progreso.guardarIntento(intento);
         app.pintarBarra();
         return envio;
@@ -65,21 +73,35 @@ export function nivel(contenedor, app, parametro) {
     const errores = d.reactivos.filter((r) => r.puntos < r.max).sort((a, b) => (b.max - b.puntos) - (a.max - a.puntos)).slice(0, 5);
     const fueraDePlazo = d.indicadores.tiempo > datos.plazoMaximo;
 
+    const puesto = rango(intento.score);
+    const ultimoDelMundo = NIVELES.find((n) => n.id === datos.id + 1)?.mundo !== ficha.mundo;
+
     contenedor.replaceChildren(
-      h('div', { class: 'hoja' }, h('p', { class: 'rotulo' }, `Nivel ${datos.id}: ${ficha.titulo}`),
-        h('h1', {}, aprobado ? 'Contrato entregado' : 'Contrato no aprobado'),
-        h('div', { class: 'resultado-cabeza' }, h('span', { class: 'puntaje' }, num(intento.score)), h('span', {}, 'de 1,000 puntos'), insignia(rango(intento.score))),
-        estado,
-        h('div', { class: 'desglose' }, FASES.map((f) => h('div', {}, h('span', {}, f.nombre),
-          h('meter', { min: 0, max: f.max, value: d.fases[f.id].puntos, 'aria-label': f.nombre }), h('span', {}, `${d.fases[f.id].puntos} / ${f.max}`)))),
+      h('div', { class: 'hoja final' },
+        h('div', { class: `cinta${aprobado ? '' : ' sobria'}` }, aprobado && copa(), h('h1', {}, aprobado ? '¡Contrato Completado!' : 'Contrato no aprobado')),
+        h('p', { class: 'rotulo', style: 'text-align:center' }, `Nivel ${datos.id}: ${ficha.titulo}`),
+        h('div', { class: 'final-cuerpo' },
+          h('div', {}, escudo(puesto), h('span', { class: `rango-cinta ${claseRango(puesto)}` }, aprobado ? puesto : 'Sin rango')),
+          h('div', { class: 'puntaje-caja' }, h('span', {}, 'Puntuación Final'),
+            h('div', {}, h('span', { class: 'puntaje' }, num(intento.score)), h('small', {}, ' / 1,000')),
+            aprobado ? h('div', { class: 'estrellas', role: 'img', 'aria-label': `${estrellas(intento.score)} de 3 estrellas` },
+              [1, 2, 3].map((i) => icono(i <= estrellas(intento.score) ? 'estrella' : 'estrellaVacia')))
+              : h('p', {}, `Vas bien encaminado: repasa los errores y vuelve a intentarlo. Necesitas ${UMBRAL_DESBLOQUEO} puntos.`),
+            anterior !== null && intento.score > anterior && h('span', { class: 'record' }, '¡Nuevo récord!'), estado),
+          h('div', { class: 'desglose' }, h('h2', {}, 'Desglose por fase'), FASES.map((f) => {
+            const { puntos } = d.fases[f.id];
+            return h('div', {}, icono(puntos >= f.max * 0.6 ? 'hecho' : 'parcial'), h('span', {}, f.nombre), h('span', {}, `${puntos} / ${f.max}`));
+          }))),
+        h('div', { class: 'errores' }, icono('alerta'), h('div', {}, h('h2', {}, 'Errores principales'),
+          errores.length ? h('ul', {}, errores.map((r) => h('li', {}, `${datos.reactivos[r.id] ?? r.id}: ${num(r.puntos, 1)} de ${num(r.max, 1)} puntos`)))
+            : 'Ninguno: todos los reactivos con puntaje completo.')),
         h('p', {}, `Eficiencia: tiempo ${num(d.eficiencia.tiempo)}/40, presupuesto ${num(d.eficiencia.presupuesto)}/30, pistas y errores ${num(d.eficiencia.precision)}/30.`),
-        h('p', {}, `Cierre de obra: ${pesos(d.indicadores.presupuesto)}, ${num(d.indicadores.tiempo, 1)} días, calidad ${num(d.indicadores.calidad)} %. Jugaste ${reloj(intento.duration_seconds)} min, con ${d.pistas} pistas y ${d.errores} errores.`),
+        h('p', {}, `Cierre de obra: ${pesos(d.indicadores.presupuesto)}, ${num(d.indicadores.tiempo, 1)} días, calidad ${num(d.indicadores.calidad)} %. Jugaste ${reloj(intento.duration_seconds)} min, con ${d.pistas} ${d.pistas === 1 ? 'pista' : 'pistas'} y ${d.errores} ${d.errores === 1 ? 'error' : 'errores'}.`),
         fueraDePlazo && h('p', { class: 'error' }, `La obra terminó después del plazo de ${datos.plazoMaximo} días.`),
-        h('h2', {}, 'Errores principales'),
-        errores.length ? h('ul', {}, errores.map((r) => h('li', {}, `${datos.reactivos[r.id] ?? r.id}: ${num(r.puntos, 1)} de ${num(r.max, 1)} puntos`)))
-          : h('p', {}, 'Ninguno: todos los reactivos con puntaje completo.'),
-        h('div', { class: 'acciones' }, boton('Reintentar', () => contrato(datos), aprobado ? 'secundario' : ''),
-          h('a', { class: `boton${aprobado ? '' : ' secundario'}`, href: '#/mapa' }, 'Volver al mapa'))),
+        h('div', { class: 'acciones' },
+          aprobado && ultimoDelMundo && h('a', { class: 'boton confirmar', href: `#/mundo/${ficha.mundo}` }, icono('palomita'), `¡Mundo ${ficha.mundo} completado!`),
+          h('a', { class: 'boton marino', href: '#/mapa' }, icono('mapa'), 'Volver al Mapa'),
+          boton([icono('reintentar'), 'Reintentar'], () => contrato(datos)))),
       h('div', { class: 'hoja' }, h('h1', {}, 'Resumen técnico'),
         datos.cierre.tablas.map((t) => [h('h2', {}, t.titulo),
           h('div', { class: 'tabla-ancha' }, h('table', {}, h('thead', {}, h('tr', {}, t.encabezados.map((x) => h('th', {}, x)))),
@@ -88,7 +110,8 @@ export function nivel(contenedor, app, parametro) {
         h('p', { class: 'nota' }, datos.contrato.aviso),
         h('p', { class: 'frase' }, datos.cierre.frase),
         h('h2', {}, 'Para reflexionar (sin puntos)'), h('p', {}, datos.cierre.reflexion),
-        h('p', { class: 'nota' }, 'Coméntalo en clase con tu docente.')));
+        h('p', { class: 'nota' }, 'Coméntalo en clase con tu docente.')),
+      aprobado ? confeti() : '');
     window.scrollTo(0, 0);
   }
 

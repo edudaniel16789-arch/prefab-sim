@@ -1,4 +1,5 @@
 import { h, boton } from '../core/ui.js';
+import { logo, bodegon } from '../core/iconos.js';
 import * as api from '../core/api.js';
 
 const campo = (id, etiqueta, nota, atributos) => h('div', { class: 'campo' },
@@ -51,8 +52,9 @@ export function acceso(contenedor, app) {
     cuerpo.replaceChildren(formulario);
   }
 
-  contenedor.append(h('div', { class: 'angosta' },
-    h('div', { class: 'portada' }, h('h1', {}, 'PREFAB-SIM'), h('p', {}, 'Desafío de Obra. Construcción de Prefabricados (LIC303)')),
-    h('div', { class: 'hoja' }, pestanas, cuerpo)));
+  contenedor.append(h('div', { class: 'portal' },
+    h('div', { class: 'portal-arte' }, h('h1', { style: 'margin:0' }, logo()), bodegon()),
+    h('div', { class: 'hoja' }, pestanas, cuerpo)),
+  h('p', { class: 'creditos' }, 'Construcción de Prefabricados (LIC303)'));
   mostrar('entrar');
 }

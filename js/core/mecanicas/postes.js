@@ -165,7 +165,7 @@ export const postes = (datos) => (ctx) => {
   const caja = h('div', { class: 'almacen' },
     pieza('Poste metálico de 6.35 cm', 'pieza-poste', (p) => { elegido = null; agregar(conIman(p.x)); }), contador, controles);
 
-  const revisar = boton('Revisar postes', () => {
+  const revisar = boton('Confirmar', () => {
     fase = 'pausa';
     elegido = null;
     const r = evaluarPostes(lista, datos);
@@ -183,7 +183,7 @@ export const postes = (datos) => (ctx) => {
     lista = Array.from({ length: postesNecesarios(largo, separacion) }, (_, i) => Math.min(i * separacion, largo));
     pintar();
     iniciarRefuerzo();
-  }, 'grande', { disabled: true });
+  }, 'confirmar grande', { disabled: true });
 
   // ── Evento: refuerzo oculto ──
   function iniciarRefuerzo() {
@@ -194,7 +194,7 @@ export const postes = (datos) => (ctx) => {
       s('rect', { x: zona.x, y: zona.y, width: zona.ancho, height: zona.alto, class: 'zona-refuerzo' }),
       s('text', { x: zona.x + zona.ancho / 2, y: zona.y - 8, class: 'texto-zona' }, 'Televisión'));
     cursor = { x: 0, y: alto / 2 };
-    revisar.parentNode.remove();
+    revisar.remove();
     const aviso = h('div', { class: 'evento' }, h('strong', {}, 'Evento en obra'), h('p', {}, datos.refuerzo.aviso));
     marco.before(aviso);
     caja.replaceChildren(pieza('Refuerzo oculto', 'pieza-tabla', colocarRefuerzo));
@@ -231,6 +231,7 @@ export const postes = (datos) => (ctx) => {
 
   ctx.zona.append(
     h('p', { class: 'ayuda' }, `Separación máxima: ${separacion} cm. Toca el muro o arrastra postes; el imán ayuda a llegar a la medida. En celular, desliza el muro de lado.`),
-    caja, marco, lectura, h('div', { class: 'acciones' }, revisar));
+    caja, marco, lectura);
+  ctx.accion(revisar);
   pintar();
 };

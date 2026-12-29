@@ -1,10 +1,10 @@
 // Mecánica: escribir un resultado numérico con su unidad (3 intentos: 100, 60 y 30 %).
-import { h, boton } from '../ui.js';
+import { h, boton, dato } from '../ui.js';
 import { factorIntento } from '../puntuacion.js';
 import { leerNumero, dentroDeTolerancia } from '../evaluacion.js';
 
 /**
- * datos: { id, max, enunciado, datos:[texto], esperado, unidad, unidades:[...],
+ * datos: { id, max, enunciado, datos:[texto | {t, supuesto}], formula?, apoyo?: () => Element, esperado, unidad, unidades:[...],
  *          diagnosticos:[{valor,texto}], solucion:[texto], extra?: [texto] }
  */
 export const numerico = (datos) => (ctx) => {
@@ -61,12 +61,14 @@ export const numerico = (datos) => (ctx) => {
       campo.select();
     }
   };
-  const enviar = boton('Comprobar', null, '', { type: 'submit' });
+  const enviar = boton('Confirmar', null, 'confirmar grande', { type: 'submit', form: 'form-respuesta' });
 
   ctx.zona.append(
-    h('ul', { class: 'datos' }, datos.datos.map((d) => h('li', {}, d))),
-    h('form', { class: 'respuesta', onsubmit: comprobar },
+    h('ul', { class: 'datos' }, datos.datos.map((d) => h('li', {}, dato(d)))),
+    datos.formula ? h('p', { class: 'formula' }, datos.formula) : '',
+    h('form', { class: 'respuesta', id: 'form-respuesta', onsubmit: comprobar },
       h('label', { for: 'respuesta' }, datos.enunciado),
-      h('div', { class: 'fila' }, campo, unidad, enviar)),
-    aviso);
+      h('div', { class: 'fila' }, campo, unidad)),
+    aviso, datos.apoyo?.() ?? '');
+  ctx.accion(enviar);
 };

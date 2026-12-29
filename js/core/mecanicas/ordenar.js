@@ -2,7 +2,7 @@
 import { h, boton, barajar, arrastrable } from '../ui.js';
 import { fraccionOrden, pasosEnOrden } from '../evaluacion.js';
 
-/** datos: { id, max, pasos:[{texto,porque}], animar?: () => Element } — `pasos` va en el orden correcto. */
+/** datos: { id, max, pasos:[{texto,porque}], animar?: () => Element, pregunta?: texto } — `pasos` va en el orden correcto. */
 export const ordenar = (datos) => (ctx) => {
   let orden = barajar(datos.pasos.map((_, i) => i));
   if (fraccionOrden(orden) > 0.6) orden = orden.reverse(); // que nunca empiece casi resuelto
@@ -37,7 +37,7 @@ export const ordenar = (datos) => (ctx) => {
     }));
   }
 
-  const revisar = boton('Revisar secuencia', () => {
+  const revisar = boton('Confirmar', () => {
     cerrado = true;
     revisar.remove();
     const bien = new Set(pasosEnOrden(orden));
@@ -56,10 +56,11 @@ export const ordenar = (datos) => (ctx) => {
       fraccion === 1 ? 'Secuencia correcta de principio a fin.'
         : `${bien.size} de ${orden.length} pasos quedaron bien ordenados entre sí. Arriba está la secuencia correcta.`,
       datos.animar?.());
+    if (datos.pregunta) ctx.retro('info', 'Para pensar (sin puntos)', datos.pregunta);
     ctx.completar();
-  }, 'grande');
+  }, 'confirmar grande');
 
   pintar();
-  ctx.zona.append(h('p', { class: 'ayuda' }, 'Arrastra desde el asa ⠿ o usa las flechas.'), lista,
-    h('div', { class: 'acciones' }, revisar));
+  ctx.zona.append(h('p', { class: 'ayuda' }, 'Arrastra desde el asa ⠿ o usa las flechas.'), lista);
+  ctx.accion(revisar);
 };

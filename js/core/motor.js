@@ -2,6 +2,7 @@
 // Un nivel aporta `pasos`; cada paso se monta con un contexto (ctx) y llama a ctx.completar().
 import { FASES, MAX_PISTAS, eficiencia, resumir } from './puntuacion.js';
 import { h, boton, num, pesos, reloj, sonar, sonidoActivo, alternarSonido, confirmar } from './ui.js';
+import { icono } from './iconos.js';
 
 function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -21,7 +22,7 @@ const nuevaPartida = (nivel) => ({
  * Monta el nivel y devuelve una función para desmontarlo.
  * alGuardar(intento) debe dejarlo en la cola local antes de devolver su promesa.
  */
-export function jugar(nivel, { contenedor, partida, alGuardar, alMostrarResultado, alSalir }) {
+export function jugar(nivel, { titulo: tituloNivel, contenedor, partida, alGuardar, alMostrarResultado, alSalir }) {
   const guardada = partida.leer(nivel.id);
   const retomable = guardada?.version === nivel.version && guardada.paso < nivel.pasos.length;
   const e = retomable ? guardada : nuevaPartida(nivel);
@@ -30,34 +31,43 @@ export function jugar(nivel, { contenedor, partida, alGuardar, alMostrarResultad
   // ── Tablero ──
   const etapas = h('ol', { class: 'etapas', 'aria-label': 'Fases del nivel' });
   const marcadores = h('div', { class: 'marcadores' });
-  const pista = boton('', usarPista, 'secundario chico');
-  const sonido = boton('', () => { alternarSonido(); pintarSonido(); }, 'secundario chico');
+  const pista = boton('', usarPista, 'pista');
+  const sonido = h('button', { type: 'button', onclick: () => { alternarSonido(); pintarSonido(); } });
   const zona = h('div', { class: 'zona-paso' });
+  const enunciado = h('div', { class: 'enunciado' });
+  const faseActual = h('span', {});
+  const acciones = h('div', {});
   const tiempoReal = h('strong', {}, reloj(e.segundos));
-  const pintarSonido = () => { sonido.textContent = sonidoActivo() ? 'Silenciar' : 'Activar sonido'; };
+  const pintarSonido = () => {
+    sonido.setAttribute('aria-label', sonidoActivo() ? 'Silenciar' : 'Activar sonido');
+    sonido.replaceChildren(icono(sonidoActivo() ? 'sonido' : 'mudo'));
+  };
 
   contenedor.replaceChildren(
-    h('div', { class: 'tablero' }, etapas, marcadores,
-      h('div', { class: 'tablero-botones' }, pista, sonido, boton('Salir', salir, 'secundario chico'))),
-    zona);
+    h('div', { class: 'hud' }, icono('casco'), h('strong', { class: 'hud-titulo' }, `Contrato ${nivel.id}: ${tituloNivel}`),
+      h('div', { class: 'hud-fase' }, faseActual, etapas), h('span', { class: 'hud-reloj' }, icono('reloj'), tiempoReal), sonido,
+      h('button', { type: 'button', 'aria-label': 'Salir del contrato', onclick: salir }, icono('salir'))),
+    h('div', { class: 'juego' }, marcadores, h('div', {}, enunciado, zona)),
+    h('div', { class: 'barra-accion' }, pista, acciones));
+  document.body.classList.add('jugando');
 
-  const marcador = (nombre, valor, alerta) => h('div', { class: `marcador${alerta ? ' alerta' : ''}` },
-    h('span', {}, nombre), typeof valor === 'string' ? h('strong', {}, valor) : valor);
+  const marcador = (figura, nombre, valor, alerta) => h('div', { class: `marcador${alerta ? ' alerta' : ''}` }, icono(figura),
+    h('div', {}, h('span', {}, nombre), h('strong', {}, valor)));
 
   function pintar() {
     const actual = FASES.findIndex((f) => f.id === nivel.pasos[e.paso]?.fase);
     if (actual >= 0) {
+      faseActual.textContent = `Fase ${actual + 1} de ${FASES.length}`;
       etapas.replaceChildren(...FASES.map((f, i) => h('li', {
-        class: i < actual ? 'hecha' : i === actual ? 'actual' : '', 'aria-current': i === actual ? 'step' : null,
-      }, h('span', { class: 'etapa-num' }, String(i + 1)), h('span', { class: 'etapa-nombre' }, f.nombre))));
+        class: i < actual ? 'hecha' : i === actual ? 'actual' : '', title: f.nombre, 'aria-label': f.nombre, 'aria-current': i === actual ? 'step' : null,
+      })));
     }
     const { presupuesto, tiempo, calidad } = e.indicadores;
     marcadores.replaceChildren(
-      marcador('Presupuesto', pesos(presupuesto), presupuesto > nivel.costoBase * 1.05),
-      marcador('Tiempo', `${num(tiempo, 1)} días`, tiempo > nivel.plazoMaximo),
-      marcador('Calidad', `${num(calidad)} %`, calidad < 80),
-      marcador('Reloj', tiempoReal));
-    pista.textContent = `Pista (${MAX_PISTAS - e.pistas})`;
+      marcador('dinero', 'Presupuesto', pesos(presupuesto), presupuesto > nivel.costoBase * 1.05),
+      marcador('dias', 'Tiempo', `${num(tiempo, 1)} días`, tiempo > nivel.plazoMaximo),
+      marcador('calidad', 'Calidad', `${num(calidad)} %`, calidad < 80));
+    pista.replaceChildren(icono('foco'), `Pista (${MAX_PISTAS - e.pistas})`);
     pista.disabled = e.pistas >= MAX_PISTAS || pistasPaso.length === 0;
     pintarSonido();
   }
@@ -89,6 +99,8 @@ export function jugar(nivel, { contenedor, partida, alGuardar, alMostrarResultad
   const ctx = {
     nivel,
     zona,
+    /** Coloca el botón principal del paso en la barra inferior. */
+    accion(b) { acciones.append(b); },
     /** Registra un reactivo calificado en la fase actual. */
     registrar({ id, puntos, max, intentos = 1 }) {
       e.reactivos.push({ id, fase: nivel.pasos[e.paso].fase, puntos: Math.round(puntos * 100) / 100, max, intentos });
@@ -121,14 +133,13 @@ export function jugar(nivel, { contenedor, partida, alGuardar, alMostrarResultad
       let siguiente;
       if (ultimo) {
         const { intento, guardado } = terminar();
-        siguiente = boton('Ver resultados', () => alMostrarResultado(intento, guardado), 'grande');
+        siguiente = boton('Ver resultados', () => { document.body.classList.remove('jugando'); alMostrarResultado(intento, guardado); }, 'confirmar grande');
       } else {
         guardar();
-        siguiente = boton('Continuar', mostrar, 'grande');
+        siguiente = boton('Continuar', mostrar, 'confirmar grande');
       }
       pista.disabled = true;
-      zona.append(h('div', { class: 'acciones' }, siguiente));
-      siguiente.scrollIntoView({ block: 'nearest' });
+      acciones.replaceChildren(siguiente);
       siguiente.focus({ preventScroll: true });
     },
   };
@@ -158,9 +169,10 @@ export function jugar(nivel, { contenedor, partida, alGuardar, alMostrarResultad
     const paso = nivel.pasos[e.paso];
     const n = FASES.findIndex((f) => f.id === paso.fase);
     const titulo = h('h1', { tabindex: '-1' }, paso.titulo);
-    zona.replaceChildren(
-      h('p', { class: 'rotulo' }, `Fase ${n + 1}: ${FASES[n].nombre} · hasta ${paso.puntos} puntos`), titulo);
-    if (paso.intro) zona.append(h('p', { class: 'intro' }, paso.intro));
+    enunciado.replaceChildren(icono('info'), h('div', {},
+      h('p', { class: 'rotulo' }, `${FASES[n].nombre} · hasta ${paso.puntos} puntos`), titulo, paso.intro ? h('p', {}, paso.intro) : ''));
+    zona.replaceChildren();
+    acciones.replaceChildren();
     pistasPaso = [...(paso.pistas ?? [])];
     pintar();
     paso.montar(ctx);
@@ -171,6 +183,7 @@ export function jugar(nivel, { contenedor, partida, alGuardar, alMostrarResultad
   guardar();
   mostrar();
   return () => {
+    document.body.classList.remove('jugando');
     clearInterval(cronometro);
     if (e.paso < nivel.pasos.length) guardar();
   };

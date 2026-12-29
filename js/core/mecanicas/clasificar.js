@@ -1,7 +1,7 @@
 // Mecánica: clasificar tarjetas en categorías (arrastrar, tocar o teclado).
 import { h, barajar, arrastrable } from '../ui.js';
 
-/** datos: { prefijo, puntosPorTarjeta, zonas:[{id,nombre,definicion}], tarjetas:[{id,texto,zona,porque}] } */
+/** datos: { prefijo, puntosPorTarjeta, ayuda?, zonas:[{id,nombre,definicion}], tarjetas:[{id,texto,zona,porque}] } */
 export const clasificar = (datos) => (ctx) => {
   let elegida = null;
   let aciertos = 0;
@@ -13,7 +13,7 @@ export const clasificar = (datos) => (ctx) => {
   }, h('strong', {}, z.nombre), h('small', {}, z.definicion), h('span', { class: 'conteo' })));
   const mazo = h('div', { class: 'mazo' });
   const aviso = h('p', { class: 'ayuda', role: 'status' },
-    'Arrastra cada tarjeta a su propiedad, o tócala y después toca la propiedad.');
+    datos.ayuda ?? 'Arrastra cada tarjeta a su propiedad, o tócala y después toca la propiedad.');
   const bitacora = h('ul', { class: 'bitacora' });
 
   const elegir = (t) => {
@@ -38,7 +38,7 @@ export const clasificar = (datos) => (ctx) => {
     aviso.className = `ayuda ${bien ? 'si' : 'no'}`;
     aviso.textContent = `${resueltas}/${datos.tarjetas.length} · ${bien ? 'Correcto.' : `Era ${nombreZona(t.zona).toLowerCase()}.`} ${t.porque}`;
     if (resueltas === datos.tarjetas.length) {
-      ctx.retro(aciertos >= 6 ? 'bien' : aciertos >= 4 ? 'medio' : 'mal', `${aciertos} de ${resueltas} correctas`, datos.cierre);
+      ctx.retro(aciertos >= resueltas * 0.75 ? 'bien' : aciertos >= resueltas * 0.5 ? 'medio' : 'mal', `${aciertos} de ${resueltas} correctas`, datos.cierre);
       ctx.completar();
     } else {
       mazo.firstElementChild.focus({ preventScroll: true });
@@ -52,5 +52,5 @@ export const clasificar = (datos) => (ctx) => {
     mazo.append(t.nodo);
   }
   ctx.zona.append(h('div', { class: 'clasificador' }, mazo,
-    h('div', { class: 'destinos' }, aviso, h('div', { class: 'zonas' }, zonas))), bitacora);
+    h('div', { class: 'destinos' }, aviso, h('div', { class: `zonas${zonas.length === 4 ? ' dos' : ''}` }, zonas))), bitacora);
 };

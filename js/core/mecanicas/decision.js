@@ -1,8 +1,8 @@
 // Mecánica: evento de obra con tres opciones y consecuencias en los indicadores.
-import { h, barajar, num, pesos } from '../ui.js';
+import { h, barajar, num, pesos, supuesto } from '../ui.js';
 import { escena } from '../escenas.js';
 
-/** datos: { id, max, situacion, opciones:[{texto,nivel:'mejor'|'media'|'mala',efecto,escena,consecuencia,porque}] } */
+/** datos: { id, max, situacion, tabla?:{encabezados,filas,nota}, opciones:[{texto,nivel:'mejor'|'media'|'mala',efecto,escena,consecuencia,porque}] } */
 const FACTOR = { mejor: 1, media: 0.5, mala: 0 };
 const TONO = { mejor: 'bien', media: 'medio', mala: 'mal' };
 
@@ -28,5 +28,9 @@ export const decision = (datos) => (ctx) => {
         h('p', { class: 'efecto' }, describirEfecto(o.efecto)), o.porque);
       ctx.completar();
     } }, o.texto)));
-  ctx.zona.append(h('p', { class: 'situacion' }, datos.situacion), opciones);
+  const t = datos.tabla;
+  ctx.zona.append(h('p', { class: 'situacion' }, datos.situacion),
+    t ? h('div', { class: 'tabla-ancha' }, h('table', {}, h('thead', {}, h('tr', {}, t.encabezados.map((x) => h('th', {}, x)))),
+      h('tbody', {}, t.filas.map(([a, ...resto]) => h('tr', {}, h('th', {}, a), resto.map((x) => h('td', {}, x)))))),
+    h('p', { class: 'nota' }, supuesto(), ` ${t.nota}`)) : '', opciones);
 };
