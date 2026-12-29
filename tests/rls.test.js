@@ -129,6 +129,33 @@ test('rechaza puntajes fuera de 0 a 1000, niveles inexistentes e intentos ajenos
   await assert.rejects(enviar(ana, 500, { id }), /INTENTO_AJENO/);
 });
 
+test('liberación: todos leen, solo el docente cambia el interruptor y la fecha la pone el servidor', async () => {
+  const leer = async (uid) => (await base.como(uid, (tx) => tx.query('select * from public.level_release order by level_id'))).rows;
+  const inicial = await leer(ana);
+  assert.deepEqual(inicial.map((f) => [f.level_id, f.released]), Array.from({ length: 14 }, (_, i) => [i + 1, i === 0]));
+  await assert.rejects(base.como(null, (tx) => tx.query('select * from public.level_release')), /permission denied/);
+
+  const abrir = (uid, valor) => base.como(uid, (tx) => tx.query('update public.level_release set released = $1 where level_id = 2 returning *', [valor]));
+  assert.equal((await abrir(ana, true)).rows.length, 0); // RLS: el alumno no alcanza ninguna fila
+  assert.equal((await leer(ana))[1].released, false);
+
+  const antes = (await base.db.query('select * from public.level_progress order by user_id, level_id')).rows;
+  assert.ok((await abrir(profe, true)).rows[0].released_at);
+  assert.equal((await leer(ana))[1].released, true);
+  const cerrado = (await abrir(profe, false)).rows[0];
+  assert.deepEqual([cerrado.released, cerrado.released_at], [false, null]);
+  assert.deepEqual((await base.db.query('select * from public.level_progress order by user_id, level_id')).rows, antes);
+});
+
+test('liberación: nadie agrega, borra ni falsea filas o fechas desde la API', async () => {
+  for (const uid of [ana, profe]) {
+    for (const sql of ['insert into public.level_release (level_id) values (3)', 'delete from public.level_release',
+      'update public.level_release set released_at = now()', 'update public.level_release set level_id = 9 where level_id = 2']) {
+      await assert.rejects(base.como(uid, (tx) => tx.query(sql)), /permission denied/, sql);
+    }
+  }
+});
+
 test('limita la frecuencia de envíos', async () => {
   const u = await alta('rapido');
   for (let i = 0; i < 5; i++) await enviar(u, 100);

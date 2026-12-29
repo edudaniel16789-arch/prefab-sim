@@ -114,10 +114,10 @@ test('catálogo: 14 niveles con id fijo y desbloqueo por 300 puntos', () => {
   assert.deepEqual(NIVELES.map((n) => n.id), Array.from({ length: 14 }, (_, i) => i + 1));
   assert.ok(NIVELES.every((n) => MUNDOS.some((m) => m.id === n.mundo)));
   assert.equal(NIVELES[0].version, nivel.version);
-  const dos = { ...NIVELES[1], cargar: () => {} };
-  assert.equal(estadoNivel(NIVELES[1], {}), 'proximamente');
-  assert.equal(estadoNivel(dos, { 1: { best_score: 299 } }), 'bloqueado');
-  assert.equal(estadoNivel(dos, { 1: { best_score: 300 } }), 'disponible');
+  const abierto = { liberados: [1, 2] };
+  assert.equal(estadoNivel(NIVELES[4], {}), 'proximamente');
+  assert.equal(estadoNivel(NIVELES[1], { 1: { best_score: 299 } }, abierto), 'bloqueado');
+  assert.equal(estadoNivel(NIVELES[1], { 1: { best_score: 300 } }, abierto), 'disponible');
 });
 
 test('CSV: acentos, comillas y fórmulas neutralizadas', () => {
