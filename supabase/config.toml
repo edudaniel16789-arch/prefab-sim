@@ -15,6 +15,11 @@ enable_signup = true
 enable_anonymous_sign_ins = false
 minimum_password_length = 8
 
+# Todo el grupo comparte la misma IP en la red de la escuela: con el valor
+# original (30 cada 5 min) un salon completo quedaria bloqueado al entrar.
+[auth.rate_limit]
+sign_in_sign_ups = 200
+
 [auth.email]
 enabled = true
 # Las cuentas usan usuario@prefabsim.invalid: no existe buzón que confirmar.
