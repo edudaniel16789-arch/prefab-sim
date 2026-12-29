@@ -59,3 +59,51 @@ export function iman(x, posiciones, { largo, separacion, radio = 12 }) {
     .sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
   return Math.round(Math.min(largo, Math.max(0, metas[0] ?? x)));
 }
+
+/**
+ * Multiplica una cadena de factores unitarios y cancela unidades iguales arriba y abajo.
+ * tachadas usa claves 'n0','d0' para el dato inicial y 'n1','d1'… para cada fracción.
+ */
+export function resolverCadena(inicio, fracciones) {
+  const arriba = [{ u: inicio.num, k: 'n0' }];
+  const abajo = inicio.den ? [{ u: inicio.den, k: 'd0' }] : [];
+  let valor = inicio.valor;
+  fracciones.forEach((f, i) => {
+    valor *= f.num[0] / f.den[0];
+    arriba.push({ u: f.num[1], k: `n${i + 1}` });
+    abajo.push({ u: f.den[1], k: `d${i + 1}` });
+  });
+  const tachadas = new Set();
+  for (const a of arriba) {
+    const b = abajo.find((x) => x.u === a.u && !tachadas.has(x.k));
+    if (b) { tachadas.add(a.k); tachadas.add(b.k); }
+  }
+  const libres = (lista) => lista.filter((x) => !tachadas.has(x.k)).map((x) => x.u);
+  return { valor, num: libres(arriba), den: libres(abajo), tachadas };
+}
+
+export function evaluarCadena(inicio, fracciones, objetivo) {
+  const r = resolverCadena(inicio, fracciones);
+  const unidades = r.num.join() === objetivo.num && r.den.join() === (objetivo.den ?? '');
+  return { unidades, bien: unidades && dentroDeTolerancia(r.valor, objetivo.valor) };
+}
+
+/** Sabine: T = 0.161·V / Σ(α·S), en segundos. */
+export function reverberacion({ volumen, superficies }, alfas) {
+  const absorcion = Object.entries(superficies).reduce((t, [k, area]) => t + area * alfas[k], 0);
+  return (0.161 * volumen) / absorcion;
+}
+
+export const cargaIzaje = (piezas, { masa, aparejos }) => piezas * masa + aparejos;
+
+/**
+ * plan = piezas por maniobra. Sobrecarga: 0. Alguna maniobra arriba del límite de planeación: mitad.
+ * El menor número de maniobras con margen: completo. Más maniobras de las necesarias: 80 %.
+ */
+export function evaluarIzaje(plan, d) {
+  const uso = plan.map((n) => cargaIzaje(n, d) / d.capacidad);
+  if (uso.some((u) => u > 1)) return { tipo: 'sobrecarga', fraccion: 0 };
+  if (uso.some((u) => u > d.limite)) return { tipo: 'critico', fraccion: 0.5 };
+  const porManiobra = Math.floor((d.capacidad * d.limite - d.aparejos) / d.masa);
+  return plan.length <= Math.ceil(d.piezas / porManiobra) ? { tipo: 'completo', fraccion: 1 } : { tipo: 'fraccionado', fraccion: 0.8 };
+}
