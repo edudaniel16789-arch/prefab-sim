@@ -86,7 +86,7 @@ export function nivel(contenedor, app, parametro) {
             h('div', {}, h('span', { class: 'puntaje' }, num(intento.score)), h('small', {}, ' / 1,000')),
             aprobado ? h('div', { class: 'estrellas', role: 'img', 'aria-label': `${estrellas(intento.score)} de 3 estrellas` },
               [1, 2, 3].map((i) => icono(i <= estrellas(intento.score) ? 'estrella' : 'estrellaVacia')))
-              : h('p', {}, `Vas bien encaminado: repasa los errores y vuelve a intentarlo. Necesitas ${UMBRAL_DESBLOQUEO} puntos.`),
+              : h('p', {}, `Repasa los errores y vuelve a intentarlo. Necesitas ${UMBRAL_DESBLOQUEO} puntos.`),
             anterior !== null && intento.score > anterior && h('span', { class: 'record' }, '¡Nuevo récord!'), estado),
           h('div', { class: 'desglose' }, h('h2', {}, 'Desglose por fase'), FASES.map((f) => {
             const { puntos } = d.fases[f.id];
