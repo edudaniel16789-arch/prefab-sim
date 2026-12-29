@@ -25,6 +25,13 @@ test('registro: exige el código de grupo y no lo conserva', async () => {
   await assert.rejects(base.registrar('intruso', { codigo_grupo: null }), /CODIGO_GRUPO_INVALIDO/);
   const u = await base.registrar('conespacios', { codigo_grupo: ' obra-prueba ' });
   assert.equal('codigo_grupo' in u.raw_user_meta_data, false);
+  // Supabase Auth vuelve a escribir los metadatos originales tras crear la cuenta.
+  const { rows } = await base.db.transaction(async (tx) => {
+    await tx.exec('set local role supabase_auth_admin');
+    return tx.query(`update auth.users set raw_user_meta_data = '{"codigo_grupo":"x","display_name":"y"}'
+      where id = $1 returning raw_user_meta_data as m`, [u.id]);
+  });
+  assert.deepEqual(rows[0].m, { display_name: 'y' });
 });
 
 test('registro: sin código configurado nadie puede registrarse', async () => {
