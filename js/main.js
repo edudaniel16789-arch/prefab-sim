@@ -1,33 +1,46 @@
 // Arranque, sesión y navegación (#/ruta). Las pantallas viven en js/pantallas/.
 import * as api from './core/api.js';
 import { crearProgreso } from './core/progreso.js';
-import { h, boton } from './core/ui.js';
-import { VERSION_JUEGO } from '../levels/config.js';
+import { h, boton, confirmar } from './core/ui.js';
+import { icono, instalarDegradados } from './core/iconos.js';
+import { VERSION_JUEGO, LIBERADOS_INICIALES, estadoNivel } from '../levels/config.js';
 import { acceso } from './pantallas/acceso.js';
 import { menu, ayuda, fichero } from './pantallas/menu.js';
-import { mapa, miProgreso } from './pantallas/mapa.js';
+import { mapa, miProgreso, cierreMundo } from './pantallas/mapa.js';
 import { nivel } from './pantallas/nivel.js';
 import { docente } from './pantallas/docente.js';
 
-const RUTAS = { menu, mapa, nivel, progreso: miProgreso, ayuda, fichero, docente };
+const RUTAS = { menu, mapa, nivel, progreso: miProgreso, ayuda, fichero, docente, mundo: cierreMundo };
+const CLAVE_LIBERADOS = 'prefabsim.v1.liberados';
 const contenedor = document.getElementById('app');
 const barra = document.getElementById('barra');
+
+function liberadosGuardados() {
+  try { return JSON.parse(localStorage.getItem(CLAVE_LIBERADOS)) ?? LIBERADOS_INICIALES; } catch { return LIBERADOS_INICIALES; }
+}
 
 const app = {
   perfil: null,
   progreso: null,
+  liberados: liberadosGuardados(),
+  estado: (n) => estadoNivel(n, app.progreso.niveles(), { liberados: app.liberados, docente: app.perfil.role === 'docente' }),
   async iniciar(perfil) {
     app.perfil = perfil;
     app.progreso = crearProgreso({
       uid: perfil.id, almacen: localStorage, enviar: api.enviarIntento, descargar: () => api.descargarProgreso(perfil.id),
     });
     navegar();
-    await sincronizar();
-    // El mapa pudo pintarse con el caché: se actualiza con lo que llegó del servidor.
-    if (['mapa', 'progreso'].includes(ruta().nombre)) navegar();
+    await Promise.all([sincronizar(), consultarLiberacion()]);
+    // La pantalla pudo pintarse con el caché: se actualiza con lo que llegó del servidor.
+    repintar(['menu', 'mapa', 'progreso', 'nivel', 'mundo']);
     avisarVersion();
   },
   async salir() {
+    const n = app.progreso.pendientes();
+    const texto = n
+      ? `Tienes ${n} ${n === 1 ? 'resultado' : 'resultados'} sin enviar. Se conservan en este equipo y se enviarán cuando vuelvas a entrar aquí con conexión.`
+      : 'Tu avance ya está guardado en la nube.';
+    if (!await confirmar('¿Cerrar sesión?', texto, 'Cerrar sesión')) return;
     await api.salir();
     app.perfil = null;
     app.progreso = null;
@@ -43,6 +56,7 @@ function ruta() {
 }
 
 let desmontar = null;
+let ultimaConsulta = 0;
 function navegar() {
   desmontar?.();
   desmontar = null;
@@ -52,6 +66,28 @@ function navegar() {
   if (!app.perfil) { acceso(contenedor, app); return; }
   const { nombre, parametro } = ruta();
   desmontar = RUTAS[nombre](contenedor, app, parametro) ?? null;
+  // Si el docente abre un nivel durante la clase, basta con volver al menú o al mapa.
+  if (['menu', 'mapa'].includes(nombre) && ultimaConsulta && Date.now() - ultimaConsulta > 15000) {
+    consultarLiberacion().then((cambio) => { if (cambio) repintar(['menu', 'mapa']); });
+  }
+}
+
+/** Vuelve a pintar la pantalla actual si es una de estas y no hay una partida ni un resultado a la vista. */
+function repintar(pantallas) {
+  if (app.perfil && pantallas.includes(ruta().nombre) && !document.body.classList.contains('jugando') && !contenedor.querySelector('.final')) navegar();
+}
+
+async function consultarLiberacion() {
+  ultimaConsulta = Date.now();
+  try {
+    const filas = await api.liberaciones();
+    if (!filas) return false;
+    const nuevos = filas.filter((f) => f.released).map((f) => f.level_id).sort((a, b) => a - b);
+    const cambio = String(nuevos) !== String(app.liberados);
+    app.liberados = nuevos;
+    localStorage.setItem(CLAVE_LIBERADOS, JSON.stringify(nuevos));
+    return cambio;
+  } catch { return false; } // sin red: se usa lo último que se supo
 }
 
 function pintarBarra() {
@@ -59,8 +95,9 @@ function pintarBarra() {
   const texto = !app.perfil ? '' : n ? `${n} ${n === 1 ? 'resultado' : 'resultados'} por enviar`
     : navigator.onLine ? app.perfil.display_name : `${app.perfil.display_name} · sin conexión`;
   barra.replaceChildren(h('div', { class: 'contenido' },
-    h('a', { class: 'marca', href: '#/menu' }, 'PREFAB-SIM'),
-    h('span', { class: `estado-red${n ? ' pendiente' : ''}` }, texto)));
+    h('a', { class: 'marca', href: '#/menu' }, icono('casco'), 'PREFAB', h('b', {}, '-SIM')),
+    h('span', { class: `estado-red${n ? ' pendiente' : ''}` }, texto),
+    app.perfil && ruta().nombre === 'menu' ? boton([icono('salir'), 'Cerrar sesión'], app.salir, 'marino chico') : ''));
 }
 
 async function sincronizar() {
@@ -81,6 +118,7 @@ async function avisarVersion() {
   } catch { /* sin red: se revisa la próxima vez */ }
 }
 
+instalarDegradados();
 window.addEventListener('hashchange', navegar);
 window.addEventListener('online', sincronizar);
 window.addEventListener('offline', pintarBarra);

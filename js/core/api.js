@@ -115,7 +115,21 @@ export async function versionMinima() {
   return data?.value ?? null;
 }
 
+/** Niveles abiertos por el docente, o null si no se pudieron consultar. */
+export async function liberaciones() {
+  const { data, error } = await cliente.from('level_release').select('level_id,released,released_at');
+  return error ? null : data;
+}
+
 // ── Panel docente ──
+/** La base solo lo permite al rol docente y pone ella misma la fecha. */
+export async function liberarNivel(nivelId, abierto) {
+  const { data, error } = await cliente.from('level_release').update({ released: abierto }).eq('level_id', nivelId)
+    .select('level_id,released,released_at');
+  if (error || !data?.length) throw falla(error, 'No se pudo cambiar la liberación. Intenta de nuevo.');
+  return data[0];
+}
+
 export async function panelAlumnos() {
   const { data, error } = await cliente.rpc('panel_alumnos');
   if (error) throw falla(error, 'No se pudo cargar la lista de alumnos.');

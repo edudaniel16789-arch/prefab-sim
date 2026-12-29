@@ -86,6 +86,11 @@ async function rest(ruta, url, req, cuerpo) {
         const { rows } = await tx.query(sql, args(cuerpo));
         return rows[0].v === undefined ? [204] : [200, rows[0].v];
       }
+      if (ruta === 'level_release' && req.method === 'PATCH') {
+        const { rows } = await tx.query('update public.level_release set released = $1 where level_id = $2 returning *',
+          [cuerpo.released, url.searchParams.get('level_id').slice(3)]);
+        return [200, rows];
+      }
       if (!/^\w+$/.test(ruta) || req.method !== 'GET') return [405, { message: 'no simulado' }];
       const filtros = [...url.searchParams].filter(([k, v]) => /^\w+$/.test(k) && v.startsWith('eq.'));
       const donde = filtros.map(([k], i) => `${k}::text = $${i + 1}`).join(' and ') || 'true';
@@ -108,7 +113,7 @@ async function funcion(req, { user_id, password }) {
   return [200, { ok: true }];
 }
 
-const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const PUBLICO = ['index.html', 'css', 'js', 'levels'];
 async function archivo(ruta) {
   if (ruta === '/js/config.js') return [`export const SUPABASE_URL = location.origin;\nexport const SUPABASE_ANON_KEY = 'local';\n`, '.js'];

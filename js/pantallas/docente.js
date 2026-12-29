@@ -37,6 +37,34 @@ export function docente(contenedor, app) {
         h('td', {}, boton('Restablecer', () => restablecer(a), 'secundario chico')))))));
   }
 
+  // ── Liberación de niveles ──
+  const avisoLiberar = h('p', { class: 'error', role: 'alert' });
+  const interruptores = h('div', { class: 'liberacion' }, h('p', {}, 'Cargando niveles…'));
+  function pintarLiberacion(filas) {
+    interruptores.replaceChildren(...NIVELES.map((n) => {
+      const fila = filas.find((f) => f.level_id === n.id);
+      const detalle = h('small', {});
+      const describir = (f) => {
+        detalle.textContent = !n.cargar ? 'Aún no está construido' : f?.released ? `Abierto desde el ${fecha(f.released_at)}` : 'Cerrado para los alumnos';
+      };
+      const control = h('input', { type: 'checkbox', role: 'switch', disabled: !n.cargar || !fila, onchange: async () => {
+        control.disabled = true;
+        avisoLiberar.textContent = '';
+        try {
+          describir(await api.liberarNivel(n.id, control.checked));
+        } catch (x) {
+          control.checked = !control.checked; // el servidor no lo aceptó: se muestra lo que sigue vigente
+          avisoLiberar.textContent = x.message;
+        }
+        control.disabled = false;
+        control.focus();
+      } });
+      control.checked = Boolean(fila?.released);
+      describir(fila);
+      return h('label', { class: n.cargar ? '' : 'vacio' }, control, h('span', {}, h('strong', {}, `${n.id}. ${n.titulo}`), detalle));
+    }));
+  }
+
   let consulta = 0;
   async function pintarErrores() {
     const turno = ++consulta;
@@ -95,6 +123,9 @@ export function docente(contenedor, app) {
       h('div', { class: 'filtros' }, h('div', {}, h('label', { for: 'grupo' }, 'Grupo'), grupo),
         boton('Exportar CSV', exportar, 'secundario'), h('a', { class: 'boton secundario', href: '#/menu' }, 'Volver al menú')),
       tabla),
+    h('div', { class: 'hoja' }, h('h2', { style: 'margin-top:0' }, 'Liberación de niveles'),
+      h('p', { class: 'nota' }, 'Abre cada nivel después de su clase. El alumno necesita además 300 puntos en el nivel anterior. Cerrar un nivel no borra ningún puntaje. Tú puedes jugar todos los niveles construidos, aunque estén cerrados.'),
+      avisoLiberar, interruptores),
     h('div', { class: 'hoja' }, h('h2', { style: 'margin-top:0' }, 'Errores frecuentes'),
       h('p', { class: 'nota' }, 'Incluye todos los intentos, del reactivo con menor puntaje al mayor. Cuenta como error no obtener todos los puntos.'),
       h('div', { class: 'filtros' }, h('div', {}, h('label', { for: 'nivel' }, 'Nivel'), nivel)), errores));
@@ -105,5 +136,9 @@ export function docente(contenedor, app) {
     grupo.append(...grupos.map((g) => h('option', { value: g }, g)));
     pintarTabla();
   }).catch((x) => tabla.replaceChildren(h('p', { class: 'error' }, x.message)));
+  api.liberaciones().then((filas) => {
+    if (filas) pintarLiberacion(filas);
+    else interruptores.replaceChildren(h('p', { class: 'error' }, 'No se pudo consultar la liberación. Revisa tu conexión y recarga.'));
+  });
   pintarErrores();
 }
