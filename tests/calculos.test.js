@@ -115,7 +115,7 @@ test('catálogo: 14 niveles con id fijo y desbloqueo por 300 puntos', () => {
   assert.ok(NIVELES.every((n) => MUNDOS.some((m) => m.id === n.mundo)));
   assert.equal(NIVELES[0].version, nivel.version);
   const abierto = { liberados: [1, 2] };
-  assert.equal(estadoNivel(NIVELES[4], {}), 'proximamente');
+  assert.equal(estadoNivel(NIVELES[4], {}), 'proximamente'); // construido, pero cerrado
   assert.equal(estadoNivel(NIVELES[1], { 1: { best_score: 299 } }, abierto), 'bloqueado');
   assert.equal(estadoNivel(NIVELES[1], { 1: { best_score: 300 } }, abierto), 'disponible');
 });

@@ -149,13 +149,14 @@ test('rangos, estrellas y desbloqueo en los límites', () => {
 });
 
 test('liberación: el alumno espera al docente y el docente abre todo lo construido', () => {
-  const [uno, dos, , cuatro, cinco] = NIVELES;
+  const [uno, dos, , cuatro] = NIVELES;
+  const sinConstruir = { id: 15, mundo: 3, titulo: 'De prueba' };
   const listo = { 1: { best_score: 900 }, 2: { best_score: 700 } };
   assert.equal(estadoNivel(uno, {}), 'disponible');
   assert.equal(estadoNivel(dos, listo, { liberados: [1] }), 'proximamente'); // cerrado de nuevo: no se juega, pero el puntaje sigue en `listo`
   assert.equal(estadoNivel(dos, listo, { liberados: [1, 2] }), 'completado');
   assert.equal(estadoNivel(cuatro, {}, { liberados: [1], docente: true }), 'disponible');
-  assert.equal(estadoNivel(cinco, {}, { liberados: [5], docente: true }), 'proximamente');
+  assert.equal(estadoNivel(sinConstruir, {}, { liberados: [15], docente: true }), 'proximamente');
 });
 
 test('resumen global: suma, progreso sobre 14 y rango por promedio de completados', () => {

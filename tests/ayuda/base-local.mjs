@@ -5,7 +5,11 @@ import { readdir, readFile } from 'node:fs/promises';
 
 const MIGRACIONES = new URL('../../supabase/migrations/', import.meta.url);
 
-export async function crearBase({ codigo = 'OBRA-PRUEBA' } = {}) {
+/** Primera migración del Paso 3: sirve para probar el antes y el después. */
+export const MIGRACIONES_NUEVAS = '20261230000100';
+
+/** `hasta` deja fuera esa migración y las posteriores; después se aplican con migrar(). */
+export async function crearBase({ codigo = 'OBRA-PRUEBA', hasta = '9' } = {}) {
   const db = new PGlite();
   await db.exec(`
     create role anon nologin; create role authenticated nologin;
@@ -22,9 +26,10 @@ export async function crearBase({ codigo = 'OBRA-PRUEBA' } = {}) {
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
   `);
-  for (const archivo of (await readdir(MIGRACIONES)).filter((a) => a.endsWith('.sql')).sort()) {
-    await db.exec(await readFile(new URL(archivo, MIGRACIONES), 'utf8'));
-  }
+  const aplicar = async (filtro) => {
+    for (const archivo of (await readdir(MIGRACIONES)).filter((a) => a.endsWith('.sql') && filtro(a)).sort()) await db.exec(await readFile(new URL(archivo, MIGRACIONES), 'utf8'));
+  };
+  await aplicar((a) => a < hasta);
   if (codigo) {
     await db.query(`insert into public.app_config (key, value) values ('codigo_grupo', $1)`, [codigo]);
   }
@@ -45,5 +50,5 @@ export async function crearBase({ codigo = 'OBRA-PRUEBA' } = {}) {
     return rows[0];
   });
 
-  return { db, como, registrar };
+  return { db, como, registrar, migrar: (desde) => aplicar((a) => a >= desde) };
 }

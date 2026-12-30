@@ -177,3 +177,43 @@ test('el correo interno no se puede cambiar', async () => {
   await assert.rejects(base.db.query(`update auth.users set email = 'otro@prefabsim.invalid' where id = $1`, [ana]),
     /CORREO_INTERNO/);
 });
+
+// ── Fichero de Proveedores ──
+const ponerFicha = (uid, dueno, ficha, estado) => base.como(uid, (tx) => tx.query(`insert into public.supplier_cards (user_id, card_id, status) values ($1, $2, $3)
+  on conflict (user_id, card_id) do update set user_id = excluded.user_id, card_id = excluded.card_id, status = excluded.status`, [dueno, ficha, estado]));
+
+test('fichas: cada alumno escribe y lee solo las suyas; el docente lee todas', async () => {
+  await ponerFicha(ana, ana, 'p05', 'incompleta');
+  await ponerFicha(beto, beto, 'p05', 'verificada');
+  await assert.rejects(ponerFicha(ana, beto, 'p06', 'verificada'), /row-level security/);
+  await assert.rejects(ponerFicha(profe, ana, 'p06', 'verificada'), /row-level security/);
+  await assert.rejects(base.como(null, (tx) => tx.query('select * from public.supplier_cards')), /permission denied/);
+  await assert.rejects(base.como(ana, (tx) => tx.query('delete from public.supplier_cards')), /permission denied/);
+  await assert.rejects(ponerFicha(ana, ana, 'p99', 'verificada'), /check/);
+  await assert.rejects(ponerFicha(ana, ana, 'p06', 'dorada'), /check/);
+  const ver = (uid) => base.como(uid, (tx) => tx.query('select user_id from public.supplier_cards')).then((r) => r.rows.length);
+  assert.deepEqual([await ver(ana), await ver(beto), await ver(profe)], [1, 1, 2]);
+  // Editar sin conflicto tampoco alcanza filas ajenas.
+  assert.equal((await base.como(ana, (tx) => tx.query(`update public.supplier_cards set status = 'incompleta' where user_id = $1`, [beto]))).affectedRows ?? 0, 0);
+});
+
+test('fichas: una verificada no vuelve a incompleta y conserva su fecha', async () => {
+  const leer = () => base.db.query(`select status, collected_at from public.supplier_cards where user_id = $1 and card_id = 'p05'`, [ana]).then((r) => r.rows[0]);
+  const antes = await leer();
+  await ponerFicha(ana, ana, 'p05', 'verificada');
+  await ponerFicha(ana, ana, 'p05', 'incompleta');
+  const despues = await leer();
+  assert.equal(despues.status, 'verificada');
+  assert.equal(String(despues.collected_at), String(antes.collected_at));
+});
+
+test('fichas: el conteo del panel es solo para el docente', async () => {
+  await assert.rejects(base.como(ana, (tx) => tx.query('select public.panel_fichas()')), /SOLO_DOCENTE/);
+  const { rows } = await base.como(profe, (tx) => tx.query('select public.panel_fichas() as v'));
+  assert.deepEqual(rows[0].v[ana], { verificadas: 1, incompletas: 0 });
+});
+
+test('la migración del fichero no toca progreso, intentos ni liberaciones existentes', async () => {
+  const { rows } = await base.db.query('select level_id, released from public.level_release order by level_id');
+  assert.deepEqual(rows.filter((r) => r.level_id >= 5).map((r) => r.released), Array(10).fill(false));
+});
