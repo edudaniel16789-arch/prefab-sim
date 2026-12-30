@@ -4,7 +4,7 @@ Juego educativo para Construcción de Prefabricados (LIC303). Los alumnos entran
 
 - **Juego:** HTML, CSS y JavaScript sin framework, publicado en GitHub Pages.
 - **Cuentas y progreso:** Supabase (Auth, Postgres con RLS y una Edge Function).
-- **Estado:** Mundo 1 construido (niveles 1 a 4). Los niveles 5 a 14 aparecen como «Próximamente».
+- **Estado:** Mundos 1 y 2 construidos (niveles 1 a 10). Los niveles 11 a 14 aparecen como «Próximamente».
 - **Liberación:** el docente decide cuándo abre cada nivel. Mira «Liberar niveles».
 
 Los comandos se escriben en PowerShell, dentro de la carpeta del proyecto. Si Windows responde que la ejecución de scripts está deshabilitada, escribe `npm.cmd` y `npx.cmd` en lugar de `npm` y `npx`.
