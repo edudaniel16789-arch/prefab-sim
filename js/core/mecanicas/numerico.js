@@ -4,15 +4,15 @@ import { factorIntento } from '../puntuacion.js';
 import { leerNumero, dentroDeTolerancia } from '../evaluacion.js';
 
 /**
- * datos: { id, max, enunciado, datos:[texto | {t, supuesto}], formula?, apoyo?: () => Element, esperado, unidad, unidades:[...],
+ * datos: { id, max, enunciado, entero?, signo?, datos:[texto | {t, supuesto}], formula?, apoyo?: () => Element, esperado, unidad, unidades:[...],
  *          diagnosticos:[{valor,texto}], solucion:[texto], extra?: [texto] }
  */
 export const numerico = (datos) => (ctx) => {
   let intento = 0;
-  const campo = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', id: 'respuesta', placeholder: 'Resultado' });
+  const campo = h('input', { type: 'text', inputmode: datos.signo ? 'text' : 'decimal', autocomplete: 'off', id: 'respuesta', placeholder: 'Resultado' });
   const unidad = h('select', { 'aria-label': 'Unidad' }, h('option', { value: '' }, 'Unidad…'),
     datos.unidades.map((u) => h('option', { value: u }, u)));
-  const aviso = h('p', { class: 'ayuda', role: 'status' }, 'Tolerancia: ±2 %. Tienes 3 intentos.');
+  const aviso = h('p', { class: 'ayuda', role: 'status' }, datos.entero ? 'Se pide el número entero exacto. Tienes 3 intentos.' : 'Tolerancia: ±2 %. Tienes 3 intentos.');
 
   const cerrar = (puntos) => {
     ctx.registrar({ id: datos.id, puntos, max: datos.max, intentos: intento });
@@ -39,7 +39,7 @@ export const numerico = (datos) => (ctx) => {
       return;
     }
     intento += 1;
-    const bienNumero = dentroDeTolerancia(valor, datos.esperado);
+    const bienNumero = datos.entero ? valor === datos.esperado : dentroDeTolerancia(valor, datos.esperado);
     const bienUnidad = unidad.value === datos.unidad;
     if (bienNumero && bienUnidad) {
       const puntos = datos.max * factorIntento(intento);
@@ -50,7 +50,7 @@ export const numerico = (datos) => (ctx) => {
     ctx.error();
     const causa = bienNumero
       ? 'El número es correcto, pero la unidad no corresponde a la operación.'
-      : datos.diagnosticos?.find((d) => dentroDeTolerancia(valor, d.valor))?.texto
+      : datos.diagnosticos?.find((d) => dentroDeTolerancia(valor, d.valor, datos.entero ? 0.001 : undefined))?.texto
         ?? 'El resultado no coincide. Revisa los datos y la operación.';
     if (intento >= 3) {
       ctx.retro('mal', 'Se agotaron los intentos', causa);

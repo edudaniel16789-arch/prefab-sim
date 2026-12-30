@@ -76,6 +76,7 @@ const RPC = {
     (c) => [c.p_id, c.p_level_id, c.p_score, c.p_duration_seconds, JSON.stringify(c.p_breakdown), c.p_content_version]],
   marcar_acceso: ['select public.marcar_acceso()', () => []],
   panel_alumnos: ['select public.panel_alumnos() as v', () => []],
+  panel_fichas: ['select public.panel_fichas() as v', () => []],
   errores_frecuentes: [`select coalesce(json_agg(r), '[]') as v from public.errores_frecuentes($1,$2) r`, (c) => [c.p_level_id, c.p_group]],
 };
 async function rest(ruta, url, req, cuerpo) {
@@ -90,6 +91,12 @@ async function rest(ruta, url, req, cuerpo) {
         const { rows } = await tx.query('update public.level_release set released = $1 where level_id = $2 returning *',
           [cuerpo.released, url.searchParams.get('level_id').slice(3)]);
         return [200, rows];
+      }
+      if (ruta === 'supplier_cards' && req.method === 'POST') {
+        await tx.query(`insert into public.supplier_cards (user_id, card_id, status) values ($1, $2, $3)
+          on conflict (user_id, card_id) do update set user_id = excluded.user_id, card_id = excluded.card_id, status = excluded.status`,
+        [cuerpo.user_id, cuerpo.card_id, cuerpo.status]);
+        return [201];
       }
       if (!/^\w+$/.test(ruta) || req.method !== 'GET') return [405, { message: 'no simulado' }];
       const filtros = [...url.searchParams].filter(([k, v]) => /^\w+$/.test(k) && v.startsWith('eq.'));
@@ -136,6 +143,11 @@ async function sembrar() {
   await intento(ana, 905, [50, 50, 50, 50, 30]);
   await intento(await alta('beto.demo', '=Beto Peña (prueba)', '3B'), 640, [50, 30, 0, 50, 15]);
   await alta('carla.demo', 'Carla Íñiguez (prueba)', '3B');
+  // Alumno con el Mundo 1 terminado: sirve para comprobar que nada cambia al agregar niveles.
+  const dario = await alta('dario.demo', 'Darío Muñoz (prueba)', '3A');
+  for (const [nivel, puntos, version] of [[1, 880, '1.0.0'], [2, 640, 'n02-1.0.0'], [3, 455, 'n03-1.0.0'], [4, 910, 'n04-1.0.0']]) {
+    await base.como(dario, (tx) => tx.query(RPC.registrar_intento[0], [randomUUID(), nivel, puntos, 800, '{"reactivos":[]}', version]));
+  }
 }
 await sembrar();
 

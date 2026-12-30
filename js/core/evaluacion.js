@@ -5,7 +5,7 @@
  * Devuelve null si no es un número o si la coma es ambigua ("13,4").
  */
 export function leerNumero(texto) {
-  const t = String(texto).trim().replace(/^\$/, '').replace(/\s+/g, '');
+  const t = String(texto).trim().replace(/^[−–]/, '-').replace(/^\$/, '').replace(/\s+/g, '');
   if (!/\d/.test(t) || !/^-?(\d{1,3}(,\d{3})+|\d*)(\.\d+)?$/.test(t)) return null;
   return Number(t.replace(/,/g, ''));
 }
@@ -106,4 +106,49 @@ export function evaluarIzaje(plan, d) {
   if (uso.some((u) => u > d.limite)) return { tipo: 'critico', fraccion: 0.5 };
   const porManiobra = Math.floor((d.capacidad * d.limite - d.aparejos) / d.masa);
   return plan.length <= Math.ceil(d.piezas / porManiobra) ? { tipo: 'completo', fraccion: 1 } : { tipo: 'fraccionado', fraccion: 0.8 };
+}
+
+/** Señalar elementos: cada acierto suma, cada marca de más resta. De 0 a 1. */
+export function evaluarSenalado(marcados, elementos) {
+  const correctos = elementos.filter((e) => e.correcto);
+  const aciertos = correctos.filter((e) => marcados.has(e.id)).length;
+  const demas = elementos.filter((e) => !e.correcto && marcados.has(e.id)).length;
+  return { aciertos, demas, faltan: correctos.length - aciertos, fraccion: Math.max(0, aciertos - demas) / correctos.length };
+}
+
+/** Compra en envases: completa si alcanza sin pasar del total recomendado, mitad si sobra más, 0 si no alcanza. */
+export function evaluarCompra(cantidades, { envases, necesita, recomendado }) {
+  const total = envases.reduce((t, e) => t + e.cantidad * (cantidades[e.id] ?? 0), 0);
+  return { total, fraccion: total < necesita ? 0 : total <= recomendado ? 1 : 0.5 };
+}
+
+/** Evaporación de agua en la superficie (ecuación de Uno, ACI 305), en kg/m²·h. */
+export const evaporacion = ({ Ta, Tc, HR, V }) => 5 * ((Tc + 18) ** 2.5 - HR * (Ta + 18) ** 2.5) * (V + 4) * 1e-6;
+
+/** Esfuerzos en una sección rectangular (kg/cm², compresión positiva). P en t, e en cm, M en t·m, b y d en cm. */
+export function esfuerzosTrabe({ P, e, M, b, d }) {
+  const A = b * d;
+  const S = (b * d * d) / 6;
+  const axial = (P * 1000) / A;
+  const excentrico = (P * 1000 * e) / S;
+  const flexion = (M * 1e5) / S;
+  return { axial, excentrico, flexion, superior: axial - excentrico + flexion, inferior: axial + excentrico - flexion };
+}
+
+/** Tensión por ramal de eslinga: T = W·f / (n·sen θ). */
+export const tensionEslinga = ({ peso, factor, ramales, angulo }) => (peso * factor) / (ramales * Math.sin((angulo * Math.PI) / 180));
+
+/** Muro modulado: filas = anchos de pieza en cm. Revisa largo, cuatrapeo entre hiladas vecinas y cortes innecesarios. */
+export function evaluarModulacion(filas, { largo, junta, entero, medio, mediosMax }) {
+  const ancho = (f) => f.reduce((a, b) => a + b, 0) + Math.max(0, f.length - 1) * junta;
+  const juntas = (f) => { let x = 0; return f.slice(0, -1).map((p) => { x += p + junta; return x - junta / 2; }); };
+  const completas = filas.map((f) => Math.abs(ancho(f) - largo) <= 0.5);
+  let pares = 0;
+  for (let i = 1; i < filas.length; i++) {
+    const abajo = juntas(filas[i - 1]);
+    if (completas[i] && completas[i - 1] && juntas(filas[i]).every((x) => abajo.every((y) => Math.abs(x - y) > 5))) pares += 1;
+  }
+  const piezas = filas.flat();
+  const cortes = piezas.filter((p) => p !== entero && p !== medio).length + Math.max(0, piezas.filter((p) => p === medio).length - mediosMax);
+  return { completas, cuatrapeo: pares / (filas.length - 1), cortes: completas.every(Boolean) && cortes === 0 ? 1 : 0 };
 }

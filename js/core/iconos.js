@@ -24,6 +24,7 @@ const ICONOS = {
   hecho: '<circle cx="12" cy="12" r="10.500" fill="url(#g-verde)"/><path d="M7 12.500l3.500 3.500L17 8.500" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>',
   parcial: '<circle cx="12" cy="12" r="10.500" fill="#d08a00"/><path d="M7 12h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
   alerta: '<path d="M12 2.500l10.500 18.500H1.500z" fill="url(#g-amarillo)" stroke="#8a5a06" stroke-width="1.500" stroke-linejoin="round"/><path d="M12 9v5.500" stroke="#16294d" stroke-width="2.600" stroke-linecap="round"/><circle cx="12" cy="17.900" r="1.500" fill="#16294d"/>',
+  documento: `<path d="M5 2.500h9.500L19.500 7.500v14H5z" fill="#fff" ${T}/><path d="M14.500 2.500v5h5" fill="#cfe0f5" ${T}/><path d="M8 12h8M8 15h8M8 18h5" ${T}/>`,
   jugar: '<path d="M6 3.500l14 8.500-14 8.500z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
   volver: `<path d="M20 12H5M11 5l-7 7 7 7" ${L}/>`,
   salir: `<path d="M10 3.500H5.500a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2H10M9 12h11.500M16 7.500l4.500 4.500-4.500 4.500" ${L}/>`,

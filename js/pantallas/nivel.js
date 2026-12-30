@@ -1,9 +1,11 @@
 // Contrato, partida y resultados de cualquier nivel.
 import { h, boton, claseRango, num, pesos, reloj } from '../core/ui.js';
 import { icono, escudo, copa } from '../core/iconos.js';
+import { jefe, medalla } from '../core/jefes.js';
+import { FICHAS } from '../../levels/fichas.js';
 import { FASES, rango } from '../core/puntuacion.js';
 import { jugar } from '../core/motor.js';
-import { NIVELES, UMBRAL_DESBLOQUEO, estrellas } from '../../levels/config.js';
+import { NIVELES, UMBRAL_DESBLOQUEO, UMBRAL_INSIGNIA, estrellas } from '../../levels/config.js';
 
 const COLORES = ['#ffc51a', '#e2503f', '#2e9e3f', '#2374c9', '#f0801f', '#ffffff'];
 const confeti = () => h('div', { class: 'confeti', 'aria-hidden': 'true' }, Array.from({ length: 36 }, (_, i) => h('i', {
@@ -34,7 +36,9 @@ export function nivel(contenedor, app, parametro) {
     const c = datos.contrato;
     const guardada = progreso.partida.leer(datos.id);
     const enCurso = guardada?.version === datos.version && guardada.paso > 0;
-    contenedor.replaceChildren(h('div', { class: 'hoja contrato' },
+    const j = datos.jefe;
+    contenedor.replaceChildren(h('div', { class: `hoja contrato${j ? ' de-jefe' : ''}` },
+      j && h('div', { class: 'entrada-jefe' }, jefe(j.figura), h('div', {}, h('p', { class: 'rotulo' }, ficha.jefe), h('strong', {}, j.nombre), h('p', { class: 'globo' }, j.saludo))),
       h('p', { class: 'rotulo' }, `Contrato del Nivel ${datos.id}`), h('h1', {}, ficha.titulo),
       h('p', {}, c.descripcion),
       h('dl', {}, [['Cliente', c.cliente], ['Presupuesto base', pesos(datos.costoBase)], ['Plazo máximo', `${datos.plazoMaximo} días`],
@@ -42,7 +46,7 @@ export function nivel(contenedor, app, parametro) {
       h('h2', {}, 'Requisitos del cliente'), h('ul', {}, c.requisitos.map((r) => h('li', {}, r))),
       h('p', {}, c.glosario), h('p', { class: 'nota' }, c.aviso),
       h('div', { class: 'acciones' },
-        boton(enCurso ? 'Continuar contrato' : 'Aceptar contrato', () => empezar(datos), 'confirmar grande'),
+        boton(enCurso ? 'Continuar contrato' : j ? 'Aceptar el reto' : 'Aceptar contrato', () => empezar(datos), 'confirmar grande'),
         enCurso && boton('Empezar de nuevo', () => { progreso.partida.borrar(datos.id); empezar(datos); }, 'secundario'),
         h('a', { class: 'boton secundario', href: '#/mapa' }, 'Volver al mapa'))));
   }
@@ -50,7 +54,13 @@ export function nivel(contenedor, app, parametro) {
   function empezar(datos) {
     desmontarJuego = jugar(datos, {
       titulo: ficha.titulo, contenedor, partida: progreso.partida,
+      fichas: FICHAS.filter((f) => f.nivel < datos.id).map((f) => ({ id: f.id, titulo: f.tema, estado: app.fichero.todas()[f.id] })),
       alGuardar: (intento) => {
+        const nueva = FICHAS.find((f) => f.nivel === datos.id);
+        if (nueva && app.fichero.todas()[nueva.id] !== 'verificada') {
+          app.fichero.marcarRevision(nueva.id, true);
+          app.fichero.poner(nueva.id, 'incompleta');
+        }
         anterior = progreso.niveles()[datos.id]?.best_score ?? null;
         const envio = progreso.guardarIntento(intento);
         app.pintarBarra();
@@ -76,6 +86,9 @@ export function nivel(contenedor, app, parametro) {
     const puesto = rango(intento.score);
     const ultimoDelMundo = NIVELES.find((n) => n.id === datos.id + 1)?.mundo !== ficha.mundo;
 
+    const nuevaFicha = FICHAS.find((f) => f.nivel === datos.id && app.fichero.porRevisar(f.id));
+    const conInsignia = intento.score >= UMBRAL_INSIGNIA;
+
     contenedor.replaceChildren(
       h('div', { class: 'hoja final' },
         h('div', { class: `cinta${aprobado ? '' : ' sobria'}` }, aprobado && copa(), h('h1', {}, aprobado ? '¡Contrato Completado!' : 'Contrato no aprobado')),
@@ -92,6 +105,8 @@ export function nivel(contenedor, app, parametro) {
             const { puntos } = d.fases[f.id];
             return h('div', {}, icono(puntos >= f.max * 0.6 ? 'hecho' : 'parcial'), h('span', {}, f.nombre), h('span', {}, `${puntos} / ${f.max}`));
           }))),
+        datos.jefe && h('div', { class: 'entrada-jefe' }, jefe(datos.jefe.figura, aprobado), h('div', {}, h('strong', {}, aprobado ? `¡Venciste a ${datos.jefe.nombre}!` : `${datos.jefe.nombre} resistió`),
+          h('p', {}, conInsignia ? `Ganaste la insignia ${ficha.insignia.nombre}.` : `La insignia ${ficha.insignia.nombre} se obtiene con ${UMBRAL_INSIGNIA} puntos.`)), medalla(ficha.insignia.sigla, conInsignia)),
         h('div', { class: 'errores' }, icono('alerta'), h('div', {}, h('h2', {}, 'Errores principales'),
           errores.length ? h('ul', {}, errores.map((r) => h('li', {}, `${datos.reactivos[r.id] ?? r.id}: ${num(r.puntos, 1)} de ${num(r.max, 1)} puntos`)))
             : 'Ninguno: todos los reactivos con puntaje completo.')),
@@ -99,7 +114,8 @@ export function nivel(contenedor, app, parametro) {
         h('p', {}, `Cierre de obra: ${pesos(d.indicadores.presupuesto)}, ${num(d.indicadores.tiempo, 1)} días, calidad ${num(d.indicadores.calidad)} %. Jugaste ${reloj(intento.duration_seconds)} min, con ${d.pistas} ${d.pistas === 1 ? 'pista' : 'pistas'} y ${d.errores} ${d.errores === 1 ? 'error' : 'errores'}.`),
         fueraDePlazo && h('p', { class: 'error' }, `La obra terminó después del plazo de ${datos.plazoMaximo} días.`),
         h('div', { class: 'acciones' },
-          aprobado && ultimoDelMundo && h('a', { class: 'boton confirmar', href: `#/mundo/${ficha.mundo}` }, icono('palomita'), `¡Mundo ${ficha.mundo} completado!`),
+          nuevaFicha && h('a', { class: 'boton', href: `#/fichero/${nuevaFicha.id}` }, icono('documento'), 'Nueva ficha de proveedor'),
+          aprobado && ultimoDelMundo && h('a', { class: 'boton confirmar', href: ficha.id === NIVELES.length ? '#/curso' : `#/mundo/${ficha.mundo}` }, icono('palomita'), ficha.id === NIVELES.length ? '¡Curso completado!' : `¡Mundo ${ficha.mundo} completado!`),
           h('a', { class: 'boton marino', href: '#/mapa' }, icono('mapa'), 'Volver al Mapa'),
           boton([icono('reintentar'), 'Reintentar'], () => contrato(datos)))),
       h('div', { class: 'hoja' }, h('h1', {}, 'Resumen técnico'),

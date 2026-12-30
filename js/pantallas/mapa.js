@@ -1,6 +1,9 @@
 import { h, boton, insignia, num, fecha } from '../core/ui.js';
 import { icono, escudo, edificio, bodegon } from '../core/iconos.js';
-import { NIVELES, MUNDOS, UMBRAL_DESBLOQUEO, estrellas, resumenGlobal } from '../../levels/config.js';
+import { vitrina } from './menu.js';
+import { contarFichas } from '../core/fichero.js';
+import { FICHAS } from '../../levels/fichas.js';
+import { NIVELES, MUNDOS, UMBRAL_DESBLOQUEO, estrellas, resumenGlobal, rangoFinal } from '../../levels/config.js';
 import { cambiarContrasena } from '../core/api.js';
 
 const filaEstrellas = (n, clase) => h('span', { class: clase, role: 'img', 'aria-label': `${n} de 3 estrellas` },
@@ -35,6 +38,9 @@ export function mapa(contenedor, app) {
       h('ol', { class: 'camino' }, NIVELES.filter((n) => n.mundo === m.id).map((n) => nodo(n, app, progreso))))));
 }
 
+const textoFichas = (app) => { const c = contarFichas(app.fichero.todas()); return `Fichero de Proveedores: ${c.verificadas} verificadas y ${c.incompletas} incompletas de ${FICHAS.length}.`; };
+const cursoTerminado = (progreso) => (progreso[NIVELES.length]?.best_score ?? 0) >= UMBRAL_DESBLOQUEO;
+
 const ESTADOS = { proximamente: 'Próximamente', bloqueado: 'Bloqueado', disponible: 'Disponible', completado: 'Completado' };
 
 export function miProgreso(contenedor, app) {
@@ -45,7 +51,8 @@ export function miProgreso(contenedor, app) {
 
   contenedor.append(
     h('div', { class: 'hoja' }, h('h1', {}, 'Mi progreso'),
-      h('p', {}, `Usuario: ${app.perfil.username} · Rango: ${g.rango} · ${num(g.puntos)} puntos · ${g.completados} de ${g.total} completados`),
+      h('p', {}, `Usuario: ${app.perfil.username} · Rango: ${g.rango} · ${num(g.puntos)} puntos · ${g.completados} de ${g.total} completados`), vitrina(progreso),
+      h('p', {}, textoFichas(app)),
       h('div', { class: 'tabla-ancha' }, h('table', {},
         h('thead', {}, h('tr', {}, ['Nivel', 'Mejor puntaje', 'Rango', 'Intentos', 'Estado', 'Última vez'].map((t) => h('th', {}, t)))),
         h('tbody', {}, NIVELES.map((n) => {
@@ -56,6 +63,7 @@ export function miProgreso(contenedor, app) {
             h('td', {}, !p ? '—' : p.pendiente ? 'Por enviar' : fecha(p.last_played_at)));
         })))),
       h('div', { class: 'acciones' }, h('a', { class: 'boton', href: '#/mapa' }, 'Ir al mapa'),
+        cursoTerminado(progreso) && h('a', { class: 'boton confirmar', href: '#/curso' }, 'Ver cierre del curso'),
         h('a', { class: 'boton secundario', href: '#/menu' }, 'Volver al menú'))),
     h('form', { class: 'hoja', onsubmit: async (e) => {
       e.preventDefault();
@@ -86,7 +94,28 @@ export function cierreMundo(contenedor, app, parametro) {
     h('div', { class: 'rangos-mundo' }, niveles.map((n) => h('div', {}, escudo(progreso[n.id]?.best_rank), h('strong', {}, `Nivel ${n.id}`),
       h('span', {}, progreso[n.id]?.best_rank ?? 'Sin jugar'), h('span', {}, `${num(puntos(n))} puntos`)))),
     h('p', { class: 'frase' }, `${num(niveles.reduce((s, n) => s + puntos(n), 0))} puntos acumulados de ${num(niveles.length * 1000)}`),
-    proximo && h('p', {}, `Nivel ${proximo.id}: ${proximo.titulo}, ${proximo.jefe?.replace('Jefe Parcial', 'Jefe del Parcial') ?? ''} — Próximamente`),
+    proximo && h('p', {}, `Sigue el nivel ${proximo.id}: ${proximo.titulo}${proximo.jefe ? ` (${proximo.jefe})` : ''}. ${app.estado(proximo) === 'proximamente' ? 'Tu docente lo abrirá después de la clase.' : 'Ya está disponible.'}`),
     h('div', { class: 'acciones', style: 'justify-content:center' }, h('a', { class: 'boton marino', href: '#/mapa' }, icono('mapa'), 'Volver al Mapa'),
       h('a', { class: 'boton secundario', href: '#/menu' }, 'Ir al menú'))));
+}
+
+/** Cierre del curso: se abre con Bronce o mejor en el nivel 14. */
+export function cierreCurso(contenedor, app) {
+  const progreso = app.progreso.niveles();
+  if (!cursoTerminado(progreso)) {
+    contenedor.append(h('div', { class: 'hoja angosta' }, h('h1', {}, 'Aún falta la entrega final'),
+      h('p', {}, `Esta pantalla se abre con ${UMBRAL_DESBLOQUEO} puntos en el nivel ${NIVELES.length}.`), h('a', { class: 'boton', href: '#/mapa' }, 'Ir al mapa')));
+    return;
+  }
+  const f = rangoFinal(progreso);
+  contenedor.append(h('div', { class: 'hoja cierre-mundo' }, bodegon('celebra'), h('h1', {}, '¡Curso completado!'),
+    h('div', { class: 'rango-final' }, escudo(f.rango === 'Residente Jefe' ? 'Oro' : f.rango), h('div', {}, h('span', {}, 'Rango final'), h('strong', {}, f.rango),
+      h('span', {}, `${num(resumenGlobal(progreso).puntos)} de ${num(NIVELES.length * 1000)} puntos · promedio ${num(f.promedio)}`))),
+    f.rango !== 'Residente Jefe' && h('p', {}, 'Residente Jefe se obtiene con los 14 niveles aprobados y un promedio de 850 o más.'),
+    vitrina(progreso), h('p', {}, textoFichas(app)),
+    h('div', { class: 'rangos-mundo curso' }, NIVELES.map((n) => h('div', {}, escudo(progreso[n.id]?.best_rank), h('strong', {}, `Nivel ${n.id}`),
+      h('span', {}, progreso[n.id]?.best_rank ?? 'Sin jugar'), h('span', {}, `${num(progreso[n.id]?.best_score ?? 0)} puntos`)))),
+    h('p', { class: 'frase' }, 'Este juego es práctica y repaso; no sustituye la evaluación del curso.'),
+    h('div', { class: 'acciones', style: 'justify-content:center' }, h('a', { class: 'boton marino', href: '#/mapa' }, icono('mapa'), 'Volver al Mapa'),
+      h('a', { class: 'boton secundario', href: '#/fichero' }, 'Ver el Fichero'), h('a', { class: 'boton secundario', href: '#/menu' }, 'Ir al menú'))));
 }

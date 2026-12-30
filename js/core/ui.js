@@ -130,7 +130,7 @@ export function sonar(tipo) {
   if (!sonidoActivo()) return;
   try {
     audio ??= new (window.AudioContext || window.webkitAudioContext)();
-    const notas = { bien: [523, 784], medio: [440, 494], mal: [220, 165] }[tipo] ?? [330];
+    const notas = { bien: [523, 784], medio: [440, 494], mal: [220, 165], jefe: [165, 196, 165, 131], golpe: [392, 523, 659] }[tipo] ?? [330];
     notas.forEach((f, i) => {
       const o = audio.createOscillator();
       const g = audio.createGain();

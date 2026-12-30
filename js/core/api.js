@@ -121,6 +121,16 @@ export async function liberaciones() {
   return error ? null : data;
 }
 
+/** Fichas de proveedor del usuario, o null sin red. */
+export async function descargarFichas(uid) {
+  const { data, error } = await cliente.from('supplier_cards').select('card_id,status').eq('user_id', uid);
+  return error ? null : data;
+}
+export async function enviarFicha(uid, id, estado) {
+  const { error } = await cliente.from('supplier_cards').upsert({ user_id: uid, card_id: id, status: estado }, { onConflict: 'user_id,card_id' });
+  return !error;
+}
+
 // ── Panel docente ──
 /** La base solo lo permite al rol docente y pone ella misma la fecha. */
 export async function liberarNivel(nivelId, abierto) {
@@ -133,6 +143,13 @@ export async function liberarNivel(nivelId, abierto) {
 export async function panelAlumnos() {
   const { data, error } = await cliente.rpc('panel_alumnos');
   if (error) throw falla(error, 'No se pudo cargar la lista de alumnos.');
+  return data;
+}
+
+/** { idAlumno: { verificadas, incompletas } } */
+export async function panelFichas() {
+  const { data, error } = await cliente.rpc('panel_fichas');
+  if (error) throw falla(error, 'No se pudieron cargar las fichas de proveedor.');
   return data;
 }
 

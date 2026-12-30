@@ -1,16 +1,18 @@
 // Arranque, sesión y navegación (#/ruta). Las pantallas viven en js/pantallas/.
 import * as api from './core/api.js';
 import { crearProgreso } from './core/progreso.js';
+import { crearFichero } from './core/fichero.js';
 import { h, boton, confirmar } from './core/ui.js';
 import { icono, instalarDegradados } from './core/iconos.js';
 import { VERSION_JUEGO, LIBERADOS_INICIALES, estadoNivel } from '../levels/config.js';
 import { acceso } from './pantallas/acceso.js';
-import { menu, ayuda, fichero } from './pantallas/menu.js';
-import { mapa, miProgreso, cierreMundo } from './pantallas/mapa.js';
+import { menu, ayuda } from './pantallas/menu.js';
+import { mapa, miProgreso, cierreMundo, cierreCurso } from './pantallas/mapa.js';
+import { fichero } from './pantallas/fichero.js';
 import { nivel } from './pantallas/nivel.js';
 import { docente } from './pantallas/docente.js';
 
-const RUTAS = { menu, mapa, nivel, progreso: miProgreso, ayuda, fichero, docente, mundo: cierreMundo };
+const RUTAS = { menu, mapa, nivel, progreso: miProgreso, ayuda, fichero, docente, mundo: cierreMundo, curso: cierreCurso };
 const CLAVE_LIBERADOS = 'prefabsim.v1.liberados';
 const contenedor = document.getElementById('app');
 const barra = document.getElementById('barra');
@@ -22,6 +24,7 @@ function liberadosGuardados() {
 const app = {
   perfil: null,
   progreso: null,
+  fichero: null,
   liberados: liberadosGuardados(),
   estado: (n) => estadoNivel(n, app.progreso.niveles(), { liberados: app.liberados, docente: app.perfil.role === 'docente' }),
   async iniciar(perfil) {
@@ -29,10 +32,13 @@ const app = {
     app.progreso = crearProgreso({
       uid: perfil.id, almacen: localStorage, enviar: api.enviarIntento, descargar: () => api.descargarProgreso(perfil.id),
     });
+    app.fichero = crearFichero({
+      uid: perfil.id, almacen: localStorage, enviar: (id, estado) => api.enviarFicha(perfil.id, id, estado), descargar: () => api.descargarFichas(perfil.id),
+    });
     navegar();
     await Promise.all([sincronizar(), consultarLiberacion()]);
     // La pantalla pudo pintarse con el caché: se actualiza con lo que llegó del servidor.
-    repintar(['menu', 'mapa', 'progreso', 'nivel', 'mundo']);
+    repintar(['menu', 'mapa', 'progreso', 'nivel', 'mundo', 'curso', 'fichero']);
     avisarVersion();
   },
   async salir() {
@@ -44,6 +50,7 @@ const app = {
     await api.salir();
     app.perfil = null;
     app.progreso = null;
+    app.fichero = null;
     location.hash = '#/menu';
     navegar();
   },
@@ -101,7 +108,7 @@ function pintarBarra() {
 }
 
 async function sincronizar() {
-  await app.progreso?.sincronizar();
+  await Promise.all([app.progreso?.sincronizar(), app.fichero?.sincronizar()]);
   pintarBarra();
 }
 

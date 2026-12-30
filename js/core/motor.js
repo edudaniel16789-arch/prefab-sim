@@ -3,6 +3,7 @@
 import { FASES, MAX_PISTAS, eficiencia, resumir } from './puntuacion.js';
 import { h, boton, num, pesos, reloj, sonar, sonidoActivo, alternarSonido, confirmar } from './ui.js';
 import { icono } from './iconos.js';
+import { jefe } from './jefes.js';
 
 function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -22,7 +23,7 @@ const nuevaPartida = (nivel) => ({
  * Monta el nivel y devuelve una función para desmontarlo.
  * alGuardar(intento) debe dejarlo en la cola local antes de devolver su promesa.
  */
-export function jugar(nivel, { titulo: tituloNivel, contenedor, partida, alGuardar, alMostrarResultado, alSalir }) {
+export function jugar(nivel, { titulo: tituloNivel, contenedor, partida, fichas = [], alGuardar, alMostrarResultado, alSalir }) {
   const guardada = partida.leer(nivel.id);
   const retomable = guardada?.version === nivel.version && guardada.paso < nivel.pasos.length;
   const e = retomable ? guardada : nuevaPartida(nivel);
@@ -38,6 +39,15 @@ export function jugar(nivel, { titulo: tituloNivel, contenedor, partida, alGuard
   const faseActual = h('span', {});
   const acciones = h('div', {});
   const tiempoReal = h('strong', {}, reloj(e.segundos));
+  // Nivel de jefe: su barra de vida baja con cada paso terminado.
+  const vida = h('i', {});
+  const duelo = nivel.jefe && h('div', { class: 'duelo', role: 'img' }, jefe(nivel.jefe.figura), h('div', {}, h('strong', {}, nivel.jefe.nombre), h('div', { class: 'barra-llena' }, vida)));
+  const pintarVida = () => {
+    if (!duelo) return;
+    const resta = Math.round(100 * (1 - e.paso / nivel.pasos.length));
+    vida.style.width = `${resta}%`;
+    duelo.setAttribute('aria-label', `${nivel.jefe.nombre}: ${resta} % de vida`);
+  };
   const pintarSonido = () => {
     sonido.setAttribute('aria-label', sonidoActivo() ? 'Silenciar' : 'Activar sonido');
     sonido.replaceChildren(icono(sonidoActivo() ? 'sonido' : 'mudo'));
@@ -47,6 +57,7 @@ export function jugar(nivel, { titulo: tituloNivel, contenedor, partida, alGuard
     h('div', { class: 'hud' }, icono('casco'), h('strong', { class: 'hud-titulo' }, `Contrato ${nivel.id}: ${tituloNivel}`),
       h('div', { class: 'hud-fase' }, faseActual, etapas), h('span', { class: 'hud-reloj' }, icono('reloj'), tiempoReal), sonido,
       h('button', { type: 'button', 'aria-label': 'Salir del contrato', onclick: salir }, icono('salir'))),
+    duelo ?? '',
     h('div', { class: 'juego' }, marcadores, h('div', {}, enunciado, zona)),
     h('div', { class: 'barra-accion' }, pista, acciones));
   document.body.classList.add('jugando');
@@ -99,6 +110,8 @@ export function jugar(nivel, { titulo: tituloNivel, contenedor, partida, alGuard
   const ctx = {
     nivel,
     zona,
+    /** Fichas de proveedor del alumno: [{ id, titulo, estado }]. */
+    fichas,
     /** Coloca el botón principal del paso en la barra inferior. */
     accion(b) { acciones.append(b); },
     /** Registra un reactivo calificado en la fase actual. */
@@ -129,6 +142,8 @@ export function jugar(nivel, { titulo: tituloNivel, contenedor, partida, alGuard
       completado = true;
       pistasPaso = [];
       e.paso += 1;
+      pintarVida();
+      if (duelo) { duelo.classList.remove('golpe'); void duelo.offsetWidth; duelo.classList.add('golpe'); sonar('golpe'); }
       const ultimo = e.paso >= nivel.pasos.length;
       let siguiente;
       if (ultimo) {
@@ -181,6 +196,8 @@ export function jugar(nivel, { titulo: tituloNivel, contenedor, partida, alGuard
   }
 
   guardar();
+  pintarVida();
+  if (duelo && e.paso === 0) sonar('jefe');
   mostrar();
   return () => {
     document.body.classList.remove('jugando');
